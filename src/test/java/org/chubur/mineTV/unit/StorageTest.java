@@ -60,7 +60,7 @@ class StorageTest {
         Env env = open(dir.toFile(), clock);
         Actor owner = Actor.player(UUID.randomUUID(), "Owner");
         Screen s = env.core().screens().create(owner, "Cinema", "minecraft:overworld",
-                Cuboid.of(0, 64, 0, 9, 69, 0), Facing.SOUTH).screen();
+                Cuboid.of(0, 64, 0, 9, 69, 0), Facing.SOUTH, 2).screen();
         env.core().screens().setLoop(owner, s, LoopMode.ALL);
         env.core().screens().trust(owner, s, UUID.randomUUID());
         env.core().engine().add(owner, s, -1, List.of(PlaybackEngine.NewItem.url("https://a.com/1.mp4"),
@@ -85,12 +85,15 @@ class StorageTest {
         assertEquals(2, st.snapshot().queue().size());
         assertEquals("Clip", st.snapshot().queue().get(1).title());
         assertEquals(PlaybackMode.SHARED, st.snapshot().mode());
+        assertEquals(2, st.snapshot().rotation(), "rotation is persisted (schema v2)");
 
         Screen restored = Screen.restore(st.snapshot());
         reopened.core().registry().add(restored);
         reopened.core().engine().resumeAfterRestart(restored, st.savedAt());
-        assertEquals(PlayState.PLAYING, restored.state());
-        assertEquals(30_000, restored.positionAt(clock.get()), "continues from the saved position");
+        // PROTOCOL.md §11.4: SHARED comes back paused at the saved position.
+        assertEquals(PlayState.PAUSED, restored.state());
+        assertEquals(30_000, restored.positionAt(clock.get()), "paused at the saved position");
+        assertEquals(2, restored.rotation());
         assertTrue(restored.playback().revision() > s.playback().revision() - 1);
 
         reopened.core().screens().delete(Actor.CONSOLE, restored);

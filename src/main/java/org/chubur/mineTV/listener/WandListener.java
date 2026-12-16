@@ -13,9 +13,9 @@ import org.chubur.mineTV.config.Messages;
 import org.chubur.mineTV.permission.Nodes;
 import org.chubur.mineTV.protocol.data.BlockPos;
 import org.chubur.mineTV.protocol.packet.S2CPacket;
-import org.chubur.mineTV.screen.Cuboid;
 import org.chubur.mineTV.screen.Worlds;
 import org.chubur.mineTV.selection.Selection;
+import org.chubur.mineTV.selection.SelectionFeedback;
 import org.chubur.mineTV.selection.SelectionManager;
 import org.chubur.mineTV.session.PlayerSession;
 
@@ -70,18 +70,7 @@ public final class WandListener implements Listener {
         Messages m = plugin.messages();
         player.sendMessage(m.get(first ? "selection.pos1" : "selection.pos2",
                 Messages.text("x", pos.x()), Messages.text("y", pos.y()), Messages.text("z", pos.z())));
-        if (sel.pos1() != null && sel.pos2() != null) {
-            if (packet.valid()) {
-                Cuboid box = Cuboid.of(sel.pos1().x(), sel.pos1().y(), sel.pos1().z(), sel.pos2().x(),
-                        sel.pos2().y(), sel.pos2().z());
-                player.sendActionBar(m.get("selection.ready", Messages.text("width", Math.max(box.sizeX(),
-                        box.sizeZ())), Messages.text("height", box.sizeY() == 1 ? Math.min(box.sizeX(), box.sizeZ())
-                        : box.sizeY())));
-            } else {
-                player.sendActionBar(m.reason(packet.problem(),
-                        Messages.text("max_width", plugin.core().config().maxWidth()),
-                        Messages.text("max_height", plugin.core().config().maxHeight())));
-            }
-        }
+        // One line for every player, with or without the mod (PROTOCOL.md §10.1, v2).
+        player.sendActionBar(SelectionFeedback.actionBar(m, sel, packet, plugin.core().config()));
     }
 }

@@ -4,7 +4,7 @@ package org.chubur.mineTV.protocol;
 public final class Protocol {
 
     /** Protocol version sent in {@code Hello} / {@code HelloAck}. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
     /** The single plugin channel used in both directions. */
     public static final String CHANNEL = "minetv:main";
     /** Maximum size of a client-to-server payload. */

@@ -238,7 +238,7 @@ public final class PacketHandler {
             case PREV -> engine.prev(a, s);
             case JUMP_TO -> engine.jump(a, s, (int) c.longArg());
             case SET_SPEED -> engine.setSpeed(a, s, c.floatArg());
-            case SET_MODE -> engine.setMode(a, s, c.mode());
+            case SET_MODE -> engine.setMode(a, s, c.mode(), c.positionMs());
             case SET_LOOP -> screens.setLoop(a, s, c.loop());
             case SET_SHUFFLE -> screens.setShuffle(a, s, c.boolArg());
             case SET_AUDIO_MODE -> screens.setAudioMode(a, s, c.audioMode());
@@ -248,6 +248,7 @@ public final class PacketHandler {
             case SET_NAME -> screens.rename(a, s, c.textArg());
             case SET_FIT -> screens.setFit(a, s, c.fit());
             case SET_AUTOPLAY -> screens.setAutoplay(a, s, c.boolArg());
+            case SET_ROTATION -> screens.setRotation(a, s, c.rotation());
         };
         deny(session, s.id(), result);
     }

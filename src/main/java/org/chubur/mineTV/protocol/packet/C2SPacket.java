@@ -109,9 +109,11 @@ public sealed interface C2SPacket {
      * @param floatArg {@code SET_SPEED} / {@code SET_RADIUS} value
      * @param boolArg  {@code SET_SHUFFLE} / {@code SET_LOCKED} / {@code SET_AUTOPLAY} value
      * @param textArg  {@code SET_NAME} value
+     * @param position {@code SET_MODE} local position in ms, {@code -1} = none (v2, PROTOCOL.md §11.2);
+     *                 {@code SET_ROTATION} quarter turns (any byte value; the server validates 0..3)
      */
     record Control(UUID screenId, ControlAction action, long longArg, float floatArg, boolean boolArg,
-                   String textArg) implements C2SPacket {
+                   String textArg, long position) implements C2SPacket {
         /** Packet id. */
         public static final int ID = 0x03;
 
@@ -124,37 +126,60 @@ public sealed interface C2SPacket {
 
         /** Creates an action without argument (PLAY, PAUSE, NEXT, PREV, FLIP). */
         public static Control simple(UUID screen, ControlAction action) {
-            return new Control(screen, action, 0, 0, false, "");
+            return new Control(screen, action, 0, 0, false, "", -1);
         }
 
         /** Creates a SEEK. */
         public static Control seek(UUID screen, long positionMs) {
-            return new Control(screen, ControlAction.SEEK, positionMs, 0, false, "");
+            return new Control(screen, ControlAction.SEEK, positionMs, 0, false, "", -1);
         }
 
         /** Creates a JUMP_TO. */
         public static Control jumpTo(UUID screen, int index) {
-            return new Control(screen, ControlAction.JUMP_TO, index, 0, false, "");
+            return new Control(screen, ControlAction.JUMP_TO, index, 0, false, "", -1);
         }
 
         /** Creates SET_SPEED or SET_RADIUS. */
         public static Control withFloat(UUID screen, ControlAction action, float value) {
-            return new Control(screen, action, 0, value, false, "");
+            return new Control(screen, action, 0, value, false, "", -1);
         }
 
-        /** Creates SET_MODE / SET_LOOP / SET_AUDIO_MODE / SET_FIT. */
+        /**
+         * Creates SET_LOOP / SET_AUDIO_MODE / SET_FIT, or SET_MODE without a local position
+         * ({@code positionMs = -1}).
+         */
         public static Control withEnum(UUID screen, ControlAction action, Enum<?> value) {
-            return new Control(screen, action, value.ordinal(), 0, false, "");
+            return new Control(screen, action, value.ordinal(), 0, false, "", -1);
+        }
+
+        /** Creates SET_MODE with the sender's local position ({@code -1} = none, PROTOCOL.md §11.2). */
+        public static Control setMode(UUID screen, PlaybackMode mode, long positionMs) {
+            return new Control(screen, ControlAction.SET_MODE, mode.ordinal(), 0, false, "", positionMs);
+        }
+
+        /** Creates SET_ROTATION (the value is sent as one byte; the server accepts 0..3). */
+        public static Control setRotation(UUID screen, int quarterTurns) {
+            return new Control(screen, ControlAction.SET_ROTATION, 0, 0, false, "", quarterTurns);
         }
 
         /** Creates SET_SHUFFLE / SET_LOCKED / SET_AUTOPLAY. */
         public static Control withBool(UUID screen, ControlAction action, boolean value) {
-            return new Control(screen, action, 0, 0, value, "");
+            return new Control(screen, action, 0, 0, value, "", -1);
         }
 
         /** Creates SET_NAME. */
         public static Control setName(UUID screen, String name) {
-            return new Control(screen, ControlAction.SET_NAME, 0, 0, false, name);
+            return new Control(screen, ControlAction.SET_NAME, 0, 0, false, name, -1);
+        }
+
+        /** @return the SET_MODE local position in ms, {@code -1} = none */
+        public long positionMs() {
+            return position;
+        }
+
+        /** @return the SET_ROTATION argument as sent (may be outside 0..3) */
+        public int rotation() {
+            return (int) position;
         }
 
         /** @return the SET_MODE argument */
@@ -189,7 +214,9 @@ public sealed interface C2SPacket {
                 case SEEK -> buf.writeLong(longArg);
                 case JUMP_TO -> buf.writeVarInt((int) longArg);
                 case SET_SPEED, SET_RADIUS -> buf.writeFloat(floatArg);
-                case SET_MODE, SET_LOOP, SET_AUDIO_MODE, SET_FIT -> buf.writeVarInt((int) longArg);
+                case SET_MODE -> buf.writeVarInt((int) longArg).writeLong(position);
+                case SET_LOOP, SET_AUDIO_MODE, SET_FIT -> buf.writeVarInt((int) longArg);
+                case SET_ROTATION -> buf.writeByte((int) position);
                 case SET_SHUFFLE, SET_LOCKED, SET_AUTOPLAY -> buf.writeBool(boolArg);
                 case SET_NAME -> buf.writeString(textArg, Protocol.MAX_NAME);
                 case PLAY, PAUSE, NEXT, PREV, FLIP -> {
@@ -204,7 +231,8 @@ public sealed interface C2SPacket {
                 case SEEK -> seek(screen, buf.readLong());
                 case JUMP_TO -> jumpTo(screen, buf.readVarInt());
                 case SET_SPEED, SET_RADIUS -> withFloat(screen, action, buf.readFloat());
-                case SET_MODE -> withEnum(screen, action, buf.readEnum(PlaybackMode.class));
+                case SET_MODE -> setMode(screen, buf.readEnum(PlaybackMode.class), buf.readLong());
+                case SET_ROTATION -> setRotation(screen, buf.readByte());
                 case SET_LOOP -> withEnum(screen, action, buf.readEnum(LoopMode.class));
                 case SET_AUDIO_MODE -> withEnum(screen, action, buf.readEnum(AudioMode.class));
                 case SET_FIT -> withEnum(screen, action, buf.readEnum(FitMode.class));

@@ -99,6 +99,7 @@ public final class ScreenDao {
                                 rs.getBoolean("shuffle"), rs.getBoolean("autoplay"),
                                 parse(AudioMode.class, rs.getString("audio_mode"), AudioMode.SPATIAL),
                                 rs.getFloat("radius"), parse(FitMode.class, rs.getString("fit"), FitMode.LETTERBOX),
+                                rs.getInt("rotation"),
                                 List.copyOf(queues.getOrDefault(id, List.of())), rs.getLong("queue_revision"),
                                 playback);
                         result.add(new Stored(snap, rs.getLong("pb_saved_at")));
@@ -116,7 +117,7 @@ public final class ScreenDao {
         String table = db.table("screens");
         String columns = "name = ?, owner = ?, owner_name = ?, world = ?, min_x = ?, min_y = ?, min_z = ?,"
                 + " max_x = ?, max_y = ?, max_z = ?, facing = ?, locked = ?, mode = ?, loop_mode = ?, shuffle = ?,"
-                + " autoplay = ?, audio_mode = ?, radius = ?, fit = ?, queue_revision = ?, pb_revision = ?,"
+                + " autoplay = ?, audio_mode = ?, radius = ?, fit = ?, rotation = ?, queue_revision = ?, pb_revision = ?,"
                 + " pb_item = ?, pb_index = ?, pb_state = ?, pb_anchor_time = ?, pb_anchor_pos = ?, pb_speed = ?,"
                 + " pb_saved_at = ?";
         int updated;
@@ -128,9 +129,9 @@ public final class ScreenDao {
         if (updated == 0) {
             try (PreparedStatement ps = con.prepareStatement("INSERT INTO " + table + " (name, owner, owner_name,"
                     + " world, min_x, min_y, min_z, max_x, max_y, max_z, facing, locked, mode, loop_mode, shuffle,"
-                    + " autoplay, audio_mode, radius, fit, queue_revision, pb_revision, pb_item, pb_index, pb_state,"
+                    + " autoplay, audio_mode, radius, fit, rotation, queue_revision, pb_revision, pb_item, pb_index, pb_state,"
                     + " pb_anchor_time, pb_anchor_pos, pb_speed, pb_saved_at, id)"
-                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                 int i = bind(ps, s, savedAt);
                 ps.setString(i, s.id().toString());
                 ps.executeUpdate();
@@ -159,6 +160,7 @@ public final class ScreenDao {
         ps.setString(i++, s.audioMode().name());
         ps.setFloat(i++, s.radius());
         ps.setString(i++, s.fit().name());
+        ps.setInt(i++, s.rotation());
         ps.setLong(i++, s.queueRevision());
         PlaybackState p = s.playback();
         ps.setLong(i++, p.revision());

@@ -138,8 +138,7 @@ public final class MineTVCommand {
                 ClientSettingKey.LOCAL_PAUSE, "", () -> core().engine().pause(a, screen), "cmd.paused", true)));
         root.then(screenCommand("next", Nodes.USE, (ctx, s, a, screen) ->
                 result(s, core().engine().next(a, screen), "cmd.next")));
-        root.then(screenCommand("prev", Nodes.USE, (ctx, s, a, screen) ->
-                result(s, core().engine().prev(a, screen), "cmd.prev")));
+        root.then(screenCommand("prev", Nodes.USE, (ctx, s, a, screen) -> prev(s, a, screen)));
         root.then(greedyScreenCommand("seek", "time", Nodes.USE, this::seek));
         root.then(argScreenCommand("speed", Commands.argument("speed",
                 FloatArgumentType.floatArg(Protocol.MIN_SPEED, Protocol.MAX_SPEED)).suggests((c, b) ->
@@ -168,6 +167,7 @@ public final class MineTVCommand {
                 }));
         root.then(enumCommand("fit", FitMode.class, (ctx, s, a, screen, v) ->
                 result(s, core().screens().setFit(a, screen, v), "cmd.fit", Messages.text("value", lower(v)))));
+        root.then(rotateCommand());
 
         root.then(clientSettingCommand("volume", Commands.argument("value", IntegerArgumentType.integer(0, 200)),
                 ClientSettingKey.VOLUME, ctx -> String.valueOf(IntegerArgumentType.getInteger(ctx, "value"))));
@@ -538,13 +538,15 @@ public final class MineTVCommand {
                 sel.pos2().z());
         Location eye = player.getEyeLocation();
         Facing facing = FacingResolver.resolve(box, eye.getX(), eye.getY(), eye.getZ());
+        int rotation = FacingResolver.defaultRotation(facing, eye.getYaw());
         // Block reads must happen on the thread that owns the region of the screen.
         plugin.scheduler().region(world, box.minX() >> 4, box.minZ() >> 4,
-                () -> createInRegion(player, actor, finalName, world, box, facing));
+                () -> createInRegion(player, actor, finalName, world, box, facing, rotation));
         return Command.SINGLE_SUCCESS;
     }
 
-    private void createInRegion(Player player, Actor actor, String name, World world, Cuboid box, Facing facing) {
+    private void createInRegion(Player player, Actor actor, String name, World world, Cuboid box, Facing facing,
+                                int rotation) {
         for (int cx = box.minChunkX(); cx <= box.maxChunkX(); cx++) {
             for (int cz = box.minChunkZ(); cz <= box.maxChunkZ(); cz++) {
                 if (!Bukkit.isOwnedByCurrentRegion(world, cx, cz) || !world.isChunkLoaded(cx, cz)) {
@@ -567,7 +569,8 @@ public final class MineTVCommand {
                 }
             }
         }
-        ScreenService.CreateResult result = core().screens().create(actor, name, Worlds.key(world), box, facing);
+        ScreenService.CreateResult result = core().screens().create(actor, name, Worlds.key(world), box, facing,
+                rotation);
         if (!result.result().success()) {
             plugin.tell(player, msg().reason(result.result().reason(),
                     Messages.text("limit", core().screens().limitOf(actor))));
@@ -757,6 +760,57 @@ public final class MineTVCommand {
             return;
         }
         result(sender, shared.get(), successKey, resolvers);
+    }
+
+    /**
+     * {@code /mtv rotate [0|90|180|270]} (PROTOCOL.md §11.1); without an argument the picture turns
+     * 90° clockwise.
+     */
+    private LiteralArgumentBuilder<CommandSourceStack> rotateCommand() {
+        ScreenAction turn = (ctx, s, a, screen) -> rotate(s, a, screen, SettingValues.nextRotation(screen.rotation()));
+        ScreenAction set = (ctx, s, a, screen) -> {
+            String raw = StringArgumentType.getString(ctx, "degrees");
+            Integer quarters = SettingValues.rotation(raw);
+            if (quarters == null) {
+                s.sendMessage(msg().get("cmd.invalid-choice", Messages.text("value", raw),
+                        Messages.text("choices", String.join(", ", SettingValues.ROTATIONS))));
+                return;
+            }
+            rotate(s, a, screen, quarters);
+        };
+        return Commands.literal("rotate").requires(perm(Nodes.USE))
+                .executes(ctx -> withScreen(ctx, null, turn))
+                .then(screenFlag(turn))
+                .then(Commands.argument("degrees", StringArgumentType.word())
+                        .suggests((c, b) -> suggest(b, SettingValues.ROTATIONS))
+                        .executes(ctx -> withScreen(ctx, null, set))
+                        .then(screenFlag(set)));
+    }
+
+    private void rotate(CommandSender sender, Actor actor, Screen screen, int quarters) {
+        result(sender, core().screens().setRotation(actor, screen, quarters), "cmd.rotated",
+                Messages.text("degrees", quarters * 90), Messages.text("name", screen.name()));
+    }
+
+    /**
+     * PREV restarts the current item (PROTOCOL.md §11.3). In LOCAL each client restarts it itself, so
+     * a mod player gets {@code LOCAL_SEEK "0"}; players without the mod cannot do that.
+     */
+    private void prev(CommandSender sender, Actor actor, Screen screen) {
+        OpResult r = core().engine().prev(actor, screen);
+        QueueItem item = screen.currentQueueItem();
+        if (!r.success() || screen.mode() != PlaybackMode.LOCAL || item == null || item.isLive()) {
+            result(sender, r, "cmd.prev");
+            return;
+        }
+        PlayerSession session = sender instanceof Player p ? core().sessions().get(p.getUniqueId()) : null;
+        if (session == null || !session.isModded()) {
+            fail(sender, ReasonKeys.LOCAL_MODE);
+            return;
+        }
+        core().sender().send(session.uuid(), new S2CPacket.ClientSetting(screen.id(), ClientSettingKey.LOCAL_SEEK,
+                "0"));
+        sender.sendMessage(msg().get("cmd.local-applied"));
     }
 
     private void seek(CommandContext<CommandSourceStack> ctx, CommandSender sender, Actor actor, Screen screen,

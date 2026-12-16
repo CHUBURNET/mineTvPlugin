@@ -118,6 +118,7 @@ cmd:
   audio: "<prefix> <green>Режим звука: <white><value></white>."
   radius: "<prefix> <green>Радиус звука: <white><value></white> (максимум <max>)."
   fit: "<prefix> <green>Масштабирование: <white><value></white>."
+  rotated: "<prefix> <green>Изображение экрана <white><name></white> повёрнуто на <white><degrees>°</white>."
   client-setting: "<prefix> <green>Личная настройка <white><setting></white> = <white><value></white>."
   mod-required: "<prefix> <red>Для этой команды нужен мод MineTV."
   invalid-setting: "<prefix> <red>Недопустимое значение настройки."

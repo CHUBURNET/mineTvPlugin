@@ -83,7 +83,10 @@ public final class Migrations {
                             + "duration_ms BIGINT NOT NULL,"
                             + "added_by VARCHAR(36) NOT NULL,"
                             + "PRIMARY KEY (screen_id, position)"
-                            + ")" + c.tableSuffix())));
+                            + ")" + c.tableSuffix())),
+            // Protocol v2: picture rotation (PROTOCOL.md §11.1). Existing screens keep rotation 0.
+            new Migration(2, c -> List.of(
+                    "ALTER TABLE " + c.t("screens") + " ADD COLUMN rotation INT NOT NULL DEFAULT 0")));
 
     private Migrations() {
     }

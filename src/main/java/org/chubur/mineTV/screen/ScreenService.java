@@ -110,6 +110,22 @@ public final class ScreenService {
      * @return result and screen
      */
     public CreateResult create(Actor owner, String name, String world, Cuboid bounds, Facing facing) {
+        return create(owner, name, world, bounds, facing, 0);
+    }
+
+    /**
+     * Creates a screen after the caller validated the blocks.
+     *
+     * @param owner    owner
+     * @param name     requested name or {@code null}
+     * @param world    dimension key
+     * @param bounds   box
+     * @param facing   facing
+     * @param rotation initial picture rotation 0..3 (see {@link FacingResolver#defaultRotation})
+     * @return result and screen
+     */
+    public CreateResult create(Actor owner, String name, String world, Cuboid bounds, Facing facing,
+                               int rotation) {
         String finalName = name == null || name.isBlank() ? generateName() : name;
         if (!validName(finalName)) {
             return new CreateResult(OpResult.fail(ReasonKeys.INVALID_NAME), null);
@@ -124,6 +140,7 @@ public final class ScreenService {
                 ? owner.name().substring(0, Protocol.MAX_PLAYER_NAME) : owner.name();
         Screen screen = new Screen(UUID.randomUUID(), finalName, owner.uuid(), ownerName, world, bounds, facing,
                 config.get().defaultRadius());
+        screen.rotation(Math.floorMod(rotation, 4));
         if (!registry.addIfFree(screen)) {
             return new CreateResult(OpResult.fail(ReasonKeys.SEL_OVERLAP), null);
         }
@@ -287,6 +304,23 @@ public final class ScreenService {
             return denied;
         }
         s.fit(fit);
+        metaChanged(s);
+        return OpResult.OK;
+    }
+
+    /**
+     * SET_ROTATION (PROTOCOL.md §11.1): quarter turns clockwise, 0..3; anything else is
+     * {@code minetv.denied.invalid_value}. A change sends {@code ScreenFull}.
+     */
+    public OpResult setRotation(Actor a, Screen s, int rotation) {
+        OpResult denied = require(s, a, Bits.CAN_EDIT_SETTINGS);
+        if (denied != null) {
+            return denied;
+        }
+        if (rotation < 0 || rotation > 3) {
+            return OpResult.fail(ReasonKeys.INVALID_VALUE);
+        }
+        s.rotation(rotation);
         metaChanged(s);
         return OpResult.OK;
     }

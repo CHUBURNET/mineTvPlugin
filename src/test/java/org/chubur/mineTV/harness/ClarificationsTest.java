@@ -136,13 +136,13 @@ class ClarificationsTest {
 
     @ParameterizedTest
     @EnumSource(value = PlaybackMode.class, names = {"SHARED", "BROADCAST"})
-    void leavingLocalRestartsCurrentItemAtZero(PlaybackMode target) {
+    void leavingLocalWithoutPositionRestartsCurrentItemAtZero(PlaybackMode target) {
+        // §11.2: SET_MODE with positionMs = -1 (console, commands, no mod) starts at 0 as before.
         FakeServer server = new FakeServer();
         FakeClient owner = server.joinModded("Owner", 0, 64, 0);
         Screen s = server.createWall(owner);
         mode(owner, s, PlaybackMode.LOCAL);
         owner.send(C2SPacket.QueueEdit.add(s.id(), -1, items(600_000, "https://a.com/1", "https://a.com/2")));
-        owner.send(C2SPacket.Control.jumpTo(s.id(), 1));
         server.advance(40_000);
         PlaybackState before = s.playback();
         owner.clear();
@@ -150,7 +150,6 @@ class ClarificationsTest {
         mode(owner, s, target);
         PlaybackState p = lastPlayback(owner);
         assertEquals(before.itemId(), p.itemId(), "same item");
-        assertEquals(1, p.queueIndex());
         assertEquals(PlayState.PLAYING, p.state());
         assertEquals(0, p.anchorPositionMs());
         assertEquals(server.now(), p.anchorServerTimeMs());
@@ -164,59 +163,29 @@ class ClarificationsTest {
         FakeClient owner = server.joinModded("Owner", 0, 64, 0);
         Screen s = server.createWall(owner);
         owner.send(C2SPacket.QueueEdit.add(s.id(), -1,
-                items(600_000, "https://a.com/1", "https://a.com/2", "https://a.com/3")));
+                items(600_000, "https://a.com/1", "https://a.com/2", "https://a.com/3", "https://a.com/4")));
         server.advance(25_000);
         owner.clear();
 
         mode(owner, s, PlaybackMode.LOCAL);
         PlaybackState p = lastPlayback(owner);
         assertEquals(25_000, p.anchorPositionMs(), "Playback carries the current timeline position");
-        assertEquals(0, p.queueIndex());
 
         server.advance(10_000);
+        UUID before = s.currentItem();
         owner.send(C2SPacket.Control.simple(s.id(), ControlAction.NEXT));
-        assertEquals(1, lastPlayback(owner).queueIndex());
+        assertNotEquals(before, lastPlayback(owner).itemId());
         assertEquals(0, lastPlayback(owner).anchorPositionMs(), "NEXT inside LOCAL");
 
         server.advance(10_000);
-        owner.send(C2SPacket.Control.jumpTo(s.id(), 2));
+        owner.send(C2SPacket.Control.jumpTo(s.id(), 1));
         assertEquals(0, lastPlayback(owner).anchorPositionMs(), "JUMP_TO inside LOCAL");
 
         server.advance(10_000);
-        owner.send(C2SPacket.Control.simple(s.id(), ControlAction.PREV));
-        assertEquals(1, lastPlayback(owner).queueIndex());
-        assertEquals(0, lastPlayback(owner).anchorPositionMs(), "PREV inside LOCAL");
-
-        server.advance(10_000);
-        owner.send(C2SPacket.Report.ended(s.id(), s.currentItem()));
-        assertEquals(2, lastPlayback(owner).queueIndex());
+        before = s.currentItem();
+        owner.send(C2SPacket.Report.ended(s.id(), before));
+        assertNotEquals(before, lastPlayback(owner).itemId());
         assertEquals(0, lastPlayback(owner).anchorPositionMs(), "owner ENDED inside LOCAL");
-    }
-
-    // ---------------------------------------------------------------- §10.3 PREV
-
-    @Test
-    void prevInLocalAlwaysGoesToPreviousItem() {
-        FakeServer server = new FakeServer();
-        FakeClient owner = server.joinModded("Owner", 0, 64, 0);
-        Screen s = server.createWall(owner);
-        owner.send(C2SPacket.QueueEdit.add(s.id(), -1,
-                items(600_000, "https://a.com/1", "https://a.com/2", "https://a.com/3")));
-        owner.send(C2SPacket.Control.jumpTo(s.id(), 2));
-
-        // Contrast: SHARED restarts the item after more than 3 s.
-        server.advance(30_000);
-        owner.send(C2SPacket.Control.simple(s.id(), ControlAction.PREV));
-        assertEquals(2, s.queueIndex(), "SHARED: restart");
-        assertEquals(0, lastPlayback(owner).anchorPositionMs());
-
-        mode(owner, s, PlaybackMode.LOCAL);
-        server.advance(30_000);
-        owner.send(C2SPacket.Control.simple(s.id(), ControlAction.PREV));
-        assertEquals(1, s.queueIndex(), "LOCAL: previous item even after 30 s");
-        server.advance(1_000);
-        owner.send(C2SPacket.Control.simple(s.id(), ControlAction.PREV));
-        assertEquals(0, s.queueIndex(), "LOCAL: previous item within 3 s");
     }
 
     // ---------------------------------------------------------------- §10.3 ERROR skip

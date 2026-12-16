@@ -118,6 +118,7 @@ cmd:
   audio: "<prefix> <green>Audio mode: <white><value></white>."
   radius: "<prefix> <green>Audio radius: <white><value></white> (maximum <max>)."
   fit: "<prefix> <green>Fit: <white><value></white>."
+  rotated: "<prefix> <green>Picture of <white><name></white> rotated to <white><degrees>°</white>."
   client-setting: "<prefix> <green>Personal setting <white><setting></white> = <white><value></white>."
   mod-required: "<prefix> <red>This command requires the MineTV mod."
   invalid-setting: "<prefix> <red>Invalid setting value."

@@ -3,6 +3,7 @@ package org.chubur.mineTV.protocol;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HexFormat;
 import java.util.List;
@@ -125,7 +126,7 @@ class PacketCodecTest {
         assertEquals(List.of("DOWN", "UP", "NORTH", "SOUTH", "WEST", "EAST"), names(Facing.values()));
         assertEquals(List.of("PLAY", "PAUSE", "SEEK", "NEXT", "PREV", "JUMP_TO", "SET_SPEED", "SET_MODE", "SET_LOOP",
                 "SET_SHUFFLE", "SET_AUDIO_MODE", "SET_RADIUS", "SET_LOCKED", "FLIP", "SET_NAME", "SET_FIT",
-                "SET_AUTOPLAY"), names(ControlAction.values()));
+                "SET_AUTOPLAY", "SET_ROTATION"), names(ControlAction.values()));
         assertEquals(List.of("ADD", "REMOVE", "MOVE", "CLEAR", "REPLACE_ALL"),
                 names(org.chubur.mineTV.protocol.type.QueueOp.values()));
         assertEquals(List.of("ENDED", "ERROR", "METADATA"),
@@ -144,8 +145,8 @@ class PacketCodecTest {
 
     @Test
     void helloExactBytes() {
-        byte[] bytes = PacketCodec.encode(new C2SPacket.Hello(1, "hi", 7));
-        assertArrayEquals(HEX.parseHex("00" + "01" + "026869" + "00000007"), bytes);
+        byte[] bytes = PacketCodec.encode(new C2SPacket.Hello(2, "hi", 7));
+        assertArrayEquals(HEX.parseHex("00" + "02" + "026869" + "00000007"), bytes);
     }
 
     @Test
@@ -161,6 +162,49 @@ class PacketCodecTest {
     }
 
     @Test
+    void v2ProtocolVersion() {
+        assertEquals(2, Protocol.VERSION);
+    }
+
+    @Test
+    void controlSetModeExactBytes() {
+        // v2 (PROTOCOL.md §5, §11.2): Enum PlaybackMode, then Long positionMs (-1 = none)
+        byte[] bytes = PacketCodec.encode(C2SPacket.Control.setMode(A, PlaybackMode.SHARED, 90_000));
+        assertArrayEquals(HEX.parseHex("03" + "0123456789abcdef0123456789abcdef" + "07" + "01"
+                + "0000000000015f90"), bytes);
+        bytes = PacketCodec.encode(C2SPacket.Control.withEnum(A, ControlAction.SET_MODE, PlaybackMode.LOCAL));
+        assertArrayEquals(HEX.parseHex("03" + "0123456789abcdef0123456789abcdef" + "07" + "00"
+                + "ffffffffffffffff"), bytes);
+    }
+
+    @Test
+    void controlSetRotationExactBytes() {
+        // v2 (PROTOCOL.md §5, §11.1): SET_ROTATION is ordinal 17, argument one Byte
+        byte[] bytes = PacketCodec.encode(C2SPacket.Control.setRotation(A, 2));
+        assertArrayEquals(HEX.parseHex("03" + "0123456789abcdef0123456789abcdef" + "11" + "02"), bytes);
+        // Out-of-range values still decode; the server rejects them with invalid_value.
+        C2SPacket.Control decoded = (C2SPacket.Control) PacketCodec.decodeC2S(
+                HEX.parseHex("03" + "0123456789abcdef0123456789abcdef" + "11" + "fb"));
+        assertEquals(-5, decoded.rotation());
+    }
+
+    @Test
+    void screenDataRotationSitsBetweenFitAndPermissions() {
+        PlaybackState idle = new PlaybackState(1, null, -1, PlayState.IDLE, 0, 0, 1f);
+        ScreenData data = new ScreenData(A, "", B, "", "", 0, 0, 0, 0, 0, 0, Facing.UP, false,
+                PlaybackMode.SHARED, LoopMode.NONE, false, false, AudioMode.NORMAL, 1f, FitMode.CROP, 1, 0x1f, idle);
+        PacketBuffer buf = new PacketBuffer();
+        data.write(buf);
+        byte[] bytes = buf.toByteArray();
+        PacketBuffer idleBuf = new PacketBuffer();
+        idle.write(idleBuf);
+        // ... Float radius, Enum fit = CROP (02), Byte rotation (01), Int permissions (0000001f), playback
+        String hex = HEX.formatHex(bytes);
+        assertTrue(hex.endsWith("3f800000" + "02" + "01" + "0000001f" + HEX.formatHex(idleBuf.toByteArray())),
+                hex);
+    }
+
+    @Test
     void playbackExactBytes() {
         PlaybackState state = new PlaybackState(300, null, -1, PlayState.IDLE, 1, 2, 1.0f);
         byte[] bytes = PacketCodec.encode(new S2CPacket.Playback(B, state));
@@ -173,7 +217,7 @@ class PacketCodecTest {
     static Stream<C2SPacket> c2sPackets() {
         QueueItem item = new QueueItem(A, "https://youtu.be/x", SourceType.YOUTUBE, "Title", 1234, B);
         return Stream.of(
-                new C2SPacket.Hello(1, "1.0.0", Protocol.CAP_DECODE_VIDEO | Protocol.CAP_YOUTUBE),
+                new C2SPacket.Hello(2, "1.0.0", Protocol.CAP_DECODE_VIDEO | Protocol.CAP_YOUTUBE),
                 new C2SPacket.ClockPing(123456789L),
                 new C2SPacket.OpenMenuRequest(A),
                 C2SPacket.Control.simple(A, ControlAction.PLAY),
@@ -184,6 +228,10 @@ class PacketCodecTest {
                 C2SPacket.Control.jumpTo(A, 3),
                 C2SPacket.Control.withFloat(A, ControlAction.SET_SPEED, 1.5f),
                 C2SPacket.Control.withEnum(A, ControlAction.SET_MODE, PlaybackMode.BROADCAST),
+                C2SPacket.Control.setMode(A, PlaybackMode.SHARED, 83_250),
+                C2SPacket.Control.setRotation(A, 0),
+                C2SPacket.Control.setRotation(A, 3),
+                C2SPacket.Control.setRotation(A, -7),
                 C2SPacket.Control.withEnum(A, ControlAction.SET_LOOP, LoopMode.ALL),
                 C2SPacket.Control.withBool(A, ControlAction.SET_SHUFFLE, true),
                 C2SPacket.Control.withEnum(A, ControlAction.SET_AUDIO_MODE, AudioMode.SPATIAL),
@@ -213,10 +261,10 @@ class PacketCodecTest {
         PlaybackState playing = new PlaybackState(42, B, 0, PlayState.PLAYING, 1_700_000_000_000L, 12_345, 1.25f);
         ScreenData screen = new ScreenData(A, "Main", B, "Steve", "minecraft:overworld", -5, 60, 10, 4, 69, 10,
                 Facing.SOUTH, true, PlaybackMode.SHARED, LoopMode.ONE, true, false, AudioMode.SPATIAL, 24f,
-                FitMode.STRETCH, Bits.CAN_EDIT_QUEUE | Bits.CAN_LOCK, playing);
+                FitMode.STRETCH, 3, Bits.CAN_EDIT_QUEUE | Bits.CAN_LOCK, playing);
         QueueItem item = new QueueItem(A, "https://example.com/a.m3u8", SourceType.HLS, "", -1, B);
         return Stream.of(
-                new S2CPacket.HelloAck(1, 50, 50, 64f, 0b1111110, 200),
+                new S2CPacket.HelloAck(2, 50, 50, 64f, 0b1111110, 200),
                 new S2CPacket.ClockPong(1, 2),
                 new S2CPacket.ScreenFull(screen),
                 new S2CPacket.ScreenRemove(A),

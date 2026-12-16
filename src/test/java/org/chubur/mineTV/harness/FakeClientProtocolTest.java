@@ -411,18 +411,22 @@ class FakeClientProtocolTest {
         FakeClient owner = server.joinModded("Owner", 0, 64, 0);
         Screen s = server.createWall(owner);
         owner.send(C2SPacket.QueueEdit.add(s.id(), -1, items(10_000, "https://a.com/1", "https://a.com/2")));
+        UUID second = s.queue().get(1).itemId();
         server.advance(9_000);
         server.tick();
-        assertEquals(0, s.queueIndex());
+        assertEquals(2, s.queue().size());
         server.advance(1_000);
         server.tick();
-        assertEquals(1, s.queueIndex());
-        assertEquals(1, owner.last(S2CPacket.Playback.class).state().queueIndex());
-        // loop NONE: after the last item -> IDLE
+        // §11.3: the watched item left the queue; the next one took index 0.
+        assertEquals(second, s.currentItem());
+        assertEquals(0, owner.last(S2CPacket.Playback.class).state().queueIndex());
+        assertEquals(1, owner.last(S2CPacket.QueueState.class).totalCount());
+        // loop NONE: after the last item -> IDLE with an empty queue
         server.advance(10_000);
         server.tick();
         assertEquals(PlayState.IDLE, s.state());
         assertNull(s.currentItem());
+        assertTrue(s.queue().isEmpty());
     }
 
     @Test
@@ -446,7 +450,7 @@ class FakeClientProtocolTest {
     }
 
     @Test
-    void shufflePlaysEverythingBeforeRepeating() {
+    void shuffleWithLoopAllPicksAnotherItemAndKeepsTheQueue() {
         FakeServer server = new FakeServer();
         FakeClient owner = server.joinModded("Owner", 0, 64, 0);
         Screen s = server.createWall(owner);
@@ -454,17 +458,20 @@ class FakeClientProtocolTest {
         owner.send(C2SPacket.Control.withEnum(s.id(), ControlAction.SET_LOOP, LoopMode.ALL));
         owner.send(C2SPacket.QueueEdit.add(s.id(), -1, items(1_000, "https://a.com/1", "https://a.com/2",
                 "https://a.com/3", "https://a.com/4")));
-        Set<UUID> seen = new HashSet<>();
-        seen.add(s.currentItem());
-        for (int i = 0; i < 3; i++) {
+        Set<UUID> all = new HashSet<>();
+        s.queue().forEach(i -> all.add(i.itemId()));
+        for (int i = 0; i < 12; i++) {
+            UUID before = s.currentItem();
             server.advance(1_000);
             server.tick();
-            assertTrue(seen.add(s.currentItem()), "no repeats before every item was played");
+            // §11.3: the item goes to the end, the next one is random among the others.
+            assertTrue(s.currentItem() != null && !s.currentItem().equals(before), "another item");
+            assertEquals(before, s.queue().getLast().itemId(), "the watched item went to the end");
+            assertEquals(4, s.queue().size());
         }
-        assertEquals(4, seen.size());
-        server.advance(1_000);
-        server.tick();
-        assertEquals(PlayState.PLAYING, s.state(), "played set resets with loop ALL");
+        Set<UUID> now = new HashSet<>();
+        s.queue().forEach(i -> now.add(i.itemId()));
+        assertEquals(all, now, "LoopMode.ALL never drops items");
     }
 
     @Test
@@ -474,16 +481,17 @@ class FakeClientProtocolTest {
         Screen s = server.createWall(owner);
         owner.send(C2SPacket.QueueEdit.add(s.id(), -1, items(60_000, "https://a.com/1", "https://a.com/2")));
         UUID first = s.currentItem();
+        UUID second = s.queue().get(1).itemId();
         server.advance(10_000);
         owner.send(C2SPacket.Report.ended(s.id(), first));
         assertEquals(first, s.currentItem(), "50 s before the end is implausible");
         server.advance(46_000);
         owner.send(C2SPacket.Report.ended(s.id(), first));
-        assertEquals(1, s.queueIndex(), "within 5 s of the end");
+        assertEquals(second, s.currentItem(), "within 5 s of the end");
         // A stale report about the previous item is ignored.
         server.advance(2_000);
         owner.send(C2SPacket.Report.ended(s.id(), first));
-        assertEquals(1, s.queueIndex());
+        assertEquals(second, s.currentItem());
     }
 
     @Test
@@ -492,9 +500,10 @@ class FakeClientProtocolTest {
         FakeClient owner = server.joinModded("Owner", 0, 64, 0);
         Screen s = server.createWall(owner);
         owner.send(C2SPacket.QueueEdit.add(s.id(), -1, items(-1, "https://a.com/1", "https://a.com/2")));
+        UUID second = s.queue().get(1).itemId();
         server.advance(30_000);
         owner.send(C2SPacket.Report.ended(s.id(), s.currentItem()));
-        assertEquals(1, s.queueIndex());
+        assertEquals(second, s.currentItem());
     }
 
     @Test
@@ -503,15 +512,18 @@ class FakeClientProtocolTest {
         FakeClient owner = server.joinModded("Owner", 0, 64, 0);
         Screen s = server.createWall(owner);
         owner.send(C2SPacket.QueueEdit.add(s.id(), -1, items(60_000, "https://a.com/1", "https://a.com/2")));
-        owner.send(C2SPacket.Report.error(s.id(), s.currentItem(), "403"));
+        UUID failed = s.currentItem();
+        UUID second = s.queue().get(1).itemId();
+        owner.send(C2SPacket.Report.error(s.id(), failed, "403"));
         assertEquals(PlayState.ERROR, owner.last(S2CPacket.Playback.class).state().state());
         server.advance(2_000);
         server.tick();
-        assertEquals(0, s.queueIndex());
+        assertEquals(failed, s.currentItem());
         server.advance(1_000);
         server.tick();
-        assertEquals(1, s.queueIndex());
+        assertEquals(second, s.currentItem());
         assertEquals(PlayState.PLAYING, s.state());
+        assertEquals(-1, s.indexOf(failed), "§11.3: the ERROR skip removes the failed item");
     }
 
     @Test
@@ -568,15 +580,17 @@ class FakeClientProtocolTest {
         assertEquals(rev, s.playback().revision());
 
         // no server-side advance at the known duration in LOCAL
+        UUID first = s.currentItem();
+        UUID second = s.queue().get(1).itemId();
         server.advance(120_000);
         server.tick();
-        assertEquals(0, s.queueIndex());
+        assertEquals(first, s.currentItem());
 
-        viewer.send(C2SPacket.Report.ended(s.id(), s.currentItem()));
-        assertEquals(0, s.queueIndex(), "owner is watching: wait for the owner");
-        owner.send(C2SPacket.Report.ended(s.id(), s.currentItem()));
-        assertEquals(1, s.queueIndex());
-        assertEquals(1, viewer.last(S2CPacket.Playback.class).state().queueIndex(), "everyone switches");
+        viewer.send(C2SPacket.Report.ended(s.id(), first));
+        assertEquals(first, s.currentItem(), "owner is watching: wait for the owner");
+        owner.send(C2SPacket.Report.ended(s.id(), first));
+        assertEquals(second, s.currentItem());
+        assertEquals(second, viewer.last(S2CPacket.Playback.class).state().itemId(), "everyone switches");
     }
 
     @Test
@@ -589,10 +603,13 @@ class FakeClientProtocolTest {
         server.move(owner, 5000, 64, 5000); // owner leaves the range
         FakeClient v1 = server.joinModded("V1", 0, 64, 0);
         FakeClient v2 = server.joinModded("V2", 0, 64, 0);
-        v1.send(C2SPacket.Report.ended(s.id(), s.currentItem()));
-        assertEquals(0, s.queueIndex());
-        v2.send(C2SPacket.Report.ended(s.id(), s.currentItem()));
-        assertEquals(1, s.queueIndex());
+        UUID first = s.currentItem();
+        UUID second = s.queue().get(1).itemId();
+        v1.send(C2SPacket.Report.ended(s.id(), first));
+        assertEquals(first, s.currentItem());
+        v2.send(C2SPacket.Report.ended(s.id(), first));
+        assertEquals(second, s.currentItem());
+        assertEquals(-1, s.indexOf(first), "§11.3 also applies in LOCAL");
     }
 
     @Test
@@ -606,9 +623,11 @@ class FakeClientProtocolTest {
             server.core().sessions().close(owner.uuid()); // owner offline
             FakeClient v1 = server.joinModded("V1", 0, 64, 0);
             server.joinModded("V2", 0, 64, 0);
-            v1.send(C2SPacket.Report.ended(s.id(), s.currentItem()));
-            int expected = fallback == LocalAutoplayFallback.FIRST_VIEWER_ENDED ? 1 : 0;
-            assertEquals(expected, s.queueIndex(), fallback.name());
+            UUID first = s.currentItem();
+            UUID second = s.queue().get(1).itemId();
+            v1.send(C2SPacket.Report.ended(s.id(), first));
+            UUID expected = fallback == LocalAutoplayFallback.FIRST_VIEWER_ENDED ? second : first;
+            assertEquals(expected, s.currentItem(), fallback.name());
         }
     }
 

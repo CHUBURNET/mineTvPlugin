@@ -1,6 +1,6 @@
 # MineTV plugin — implementation plan
 
-Binding contract: `PROTOCOL.md` (v1). Spec: `PLUGIN_PROMPT.md`.
+Binding contract: `PROTOCOL.md` (v2 since 1.0.0-beta.2). Spec: `PLUGIN_PROMPT.md`.
 
 ## Verified toolchain (looked up on 2026-12-14)
 
@@ -129,5 +129,8 @@ All milestones M1–M6 are implemented. Verification done:
   every console-usable command, LOCAL/BROADCAST rules, delete + confirm, reload, synchronous flush on
   stop (checked in the database), TNT and piston protection (Paper; Folia's console cannot run
   `execute if block`).
+* 1.0.0-beta.2 (protocol v2, PROTOCOL.md §11): rotation, SET_MODE position, watched items leave
+  the queue, SHARED paused after a restart, schema migration 2, selection reasons shown by the
+  server only. Covered by unit and fake-client tests (191 in total); not yet run on a live server.
 * Not verifiable yet: end-to-end with the real mod client (it does not exist yet) and in-game
   player interactions (wand, menu, particles), which need a connected player.
