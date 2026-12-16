@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# Test servers (run-paper)
+run/
+run-folia/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Runtime data
+logs/
+*.log
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+
+# OS
+.DS_Store
+Thumbs.db

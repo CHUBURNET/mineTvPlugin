@@ -1,0 +1,58 @@
+name: MineTV
+version: '${version}'
+main: org.chubur.mineTV.MineTV
+api-version: '26.2'
+load: POSTWORLD
+folia-supported: true
+description: Turn walls, floors and ceilings of blocks into synchronised video screens (requires the MineTV client mod).
+authors: [chubur]
+softdepend: [LuckPerms]
+# Paper and Folia already ship sqlite-jdbc; the entry is a fallback for servers that do not.
+libraries:
+  - org.mariadb.jdbc:mariadb-java-client:${mariadbVersion}
+  - org.xerial:sqlite-jdbc:${sqliteVersion}
+permissions:
+  minetv.use:
+    description: Open menus, watch and control unlocked screens.
+    default: true
+  minetv.create:
+    description: Use the wand and create screens.
+    default: true
+  minetv.limit.unlimited:
+    description: No screen limit.
+    default: false
+  minetv.source.youtube:
+    description: Add YouTube links.
+    default: true
+  minetv.source.twitch:
+    description: Add Twitch links.
+    default: true
+  minetv.source.hls:
+    description: Add HLS (.m3u8) links.
+    default: true
+  minetv.source.direct:
+    description: Add other direct http(s) links.
+    default: true
+  minetv.mode.broadcast:
+    description: Switch a screen to BROADCAST mode.
+    default: true
+  minetv.bypass.lock:
+    description: Control locked screens.
+    default: false
+  minetv.admin:
+    description: Everything on any screen, including delete.
+    default: op
+    children:
+      minetv.use: true
+      minetv.create: true
+      minetv.limit.unlimited: true
+      minetv.bypass.lock: true
+      minetv.mode.broadcast: true
+      minetv.reload: true
+      minetv.source.youtube: true
+      minetv.source.twitch: true
+      minetv.source.hls: true
+      minetv.source.direct: true
+  minetv.reload:
+    description: Reload the configuration.
+    default: op
