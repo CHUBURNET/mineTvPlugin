@@ -38,7 +38,7 @@ reasons:
     invalid_index: "<prefix> <red>Нет элемента с таким номером."
     unknown_item: "<prefix> <red>Этого элемента уже нет в очереди."
     nothing_playing: "<prefix> <red>Сейчас ничего не воспроизводится."
-    live: "<prefix> <red>Прямую трансляцию нельзя перематывать."
+    live: "<prefix> <red>Пауза, перемотка и скорость недоступны для прямых трансляций."
     invalid_value: "<prefix> <red>Недопустимое значение."
     invalid_name: "<prefix> <red>Недопустимое название (1–64 символа)."
     name_taken: "<prefix> <red>Экран с таким названием уже существует."
@@ -60,13 +60,13 @@ cmd:
     <white>/mtv create [название]</white> <gray>— создать экран из выделения</gray>
     <white>/mtv delete</white>, <white>/mtv confirm</white> <gray>— удалить экран</gray>
     <white>/mtv list [игрок]</white>, <white>/mtv info</white> <gray>— список и сведения</gray>
-    <white>/mtv url <ссылка></white> <gray>— заменить очередь и запустить</gray>
+    <white>/mtv url <link></white> <gray>— заменить очередь и запустить</gray>
     <white>/mtv queue add|remove|move|clear|list|jump</white> <gray>— очередь</gray>
-    <white>/mtv play|pause|next|prev</white>, <white>/mtv seek <время></white>, <white>/mtv speed <x></white>
-    <white>/mtv mode|loop|shuffle|autoplay|audio|radius|fit</white> <gray>— настройки экрана</gray>
+    <white>/mtv play|pause|next|prev</white>, <white>/mtv seek <time></white>, <white>/mtv speed <x></white>
+    <white>/mtv mode|loop|shuffle|autoplay|audio|radius|fit|rotate</white> <gray>— настройки экрана</gray>
     <white>/mtv rename|flip|lock|unlock|trust|untrust</white> <gray>— управление экраном</gray>
     <white>/mtv volume|quality|subtitles|audiotrack</white> <gray>— личные настройки (нужен мод)</gray>
-    <gray>Без <white>--screen <id|название></white> берётся экран, на который вы смотрите.</gray>
+    <gray>Без <white>--screen <id|name></white> берётся экран, на который вы смотрите.</gray>
   players-only: "<prefix> <red>Команда доступна только игрокам."
   wand-given: "<prefix> <green>Жезл выдан. ЛКМ — точка 1, ПКМ — точка 2."
   created: "<prefix> <green>Экран <white><name></white> (<width>×<height>, сторона <facing>) создан!"
@@ -106,7 +106,7 @@ cmd:
   played: "<prefix> <green>Воспроизведение."
   paused: "<prefix> <green>Пауза."
   next: "<prefix> <green>Следующий элемент."
-  prev: "<prefix> <green>Предыдущий элемент."
+  prev: "<prefix> <green>Текущее видео запущено сначала."
   seeked: "<prefix> <green>Перемотка: <white><time></white>."
   speed: "<prefix> <green>Скорость: <white>×<speed></white>."
   mode: "<prefix> <green>Режим: <white><value></white>."
@@ -127,6 +127,24 @@ cmd:
   invalid-choice: "<prefix> <red>Неверное значение <white><value></white>. Варианты: <choices>."
   missing-argument: "<prefix> <red>Не указан аргумент."
   screen-not-found: "<prefix> <red>Экран <white><screen></white> не найден."
-  specify-screen: "<prefix> <red>Укажите экран: <white>--screen <id|название></white>."
+  specify-screen: "<prefix> <red>Укажите экран: <white>--screen <id|name></white>."
   not-looking: "<prefix> <red>Посмотрите на экран (до 64 блоков) или укажите <white>--screen</white>."
   reloaded: "<prefix> <green>Конфигурация и язык перезагружены."
+
+values:
+  enabled: "вкл"
+  disabled: "выкл"
+  live: "эфир"
+  state:
+    idle: "простаивает"
+    playing: "играет"
+    paused: "пауза"
+    waiting_next: "ждёт следующее видео"
+    error: "ошибка"
+  facing:
+    down: "вниз"
+    up: "вверх"
+    north: "север"
+    south: "юг"
+    west: "запад"
+    east: "восток"

@@ -91,8 +91,9 @@ public final class MineTVCommand {
         return plugin.core();
     }
 
-    private Messages msg() {
-        return plugin.messages();
+    /** @return the messages in the recipient's language (the client locale for players) */
+    private Messages msg(CommandSender recipient) {
+        return plugin.messages().of(recipient);
     }
 
     // ================================================================== tree
@@ -183,7 +184,7 @@ public final class MineTVCommand {
 
         root.then(Commands.literal("reload").requires(perm(Nodes.RELOAD)).executes(ctx -> {
             plugin.reload();
-            ctx.getSource().getSender().sendMessage(msg().get("cmd.reloaded"));
+            ctx.getSource().getSender().sendMessage(msg(ctx.getSource().getSender()).get("cmd.reloaded"));
             return Command.SINGLE_SUCCESS;
         }));
         return root;
@@ -198,6 +199,14 @@ public final class MineTVCommand {
         list.add(first);
         list.addAll(rest);
         return list;
+    }
+
+    /**
+     * A shown value (state, picture side) in the recipient's language: {@code values.<group>.<name>}.
+     * Values typed in commands (mode, loop, fit, audio, source) stay as they are typed.
+     */
+    private String value(CommandSender recipient, String group, Enum<?> e) {
+        return msg(recipient).raw("values." + group + "." + lower(e));
     }
 
     private static String lower(Enum<?> e) {
@@ -240,7 +249,7 @@ public final class MineTVCommand {
                         .executes(ctx -> {
                             CommandFlags.Parsed parsed = CommandFlags.parse(StringArgumentType.getString(ctx, argName));
                             if (parsed.main().isEmpty()) {
-                                ctx.getSource().getSender().sendMessage(msg().get("cmd.missing-argument"));
+                                ctx.getSource().getSender().sendMessage(msg(ctx.getSource().getSender()).get("cmd.missing-argument"));
                                 return 0;
                             }
                             return withScreen(ctx, parsed.screen(),
@@ -263,7 +272,7 @@ public final class MineTVCommand {
                     try {
                         value = Enum.valueOf(type, raw.toUpperCase(Locale.ROOT));
                     } catch (IllegalArgumentException e) {
-                        s.sendMessage(msg().get("cmd.invalid-choice", Messages.text("value", raw),
+                        s.sendMessage(msg(s).get("cmd.invalid-choice", Messages.text("value", raw),
                                 Messages.text("choices", String.join(", ", values))));
                         return;
                     }
@@ -286,7 +295,7 @@ public final class MineTVCommand {
                         default -> null;
                     };
                     if (value == null) {
-                        s.sendMessage(msg().get("cmd.invalid-choice", Messages.text("value", raw),
+                        s.sendMessage(msg(s).get("cmd.invalid-choice", Messages.text("value", raw),
                                 Messages.text("choices", "on, off")));
                         return;
                     }
@@ -303,7 +312,7 @@ public final class MineTVCommand {
                         op = Bukkit.getOfflinePlayerIfCached(target);
                     }
                     if (op == null) {
-                        s.sendMessage(msg().get("cmd.unknown-player", Messages.text("player", target)));
+                        s.sendMessage(msg(s).get("cmd.unknown-player", Messages.text("player", target)));
                         return;
                     }
                     UUID id = op.getUniqueId();
@@ -402,12 +411,12 @@ public final class MineTVCommand {
         if (arg != null) {
             Screen s = core().registry().resolve(arg);
             if (s == null) {
-                sender.sendMessage(msg().get("cmd.screen-not-found", Messages.text("screen", arg)));
+                sender.sendMessage(msg(sender).get("cmd.screen-not-found", Messages.text("screen", arg)));
             }
             return s;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(msg().get("cmd.specify-screen"));
+            sender.sendMessage(msg(sender).get("cmd.specify-screen"));
             return null;
         }
         Location eye = player.getEyeLocation();
@@ -415,7 +424,7 @@ public final class MineTVCommand {
         Screen s = core().registry().rayCast(Worlds.key(eye.getWorld()), eye.getX(), eye.getY(), eye.getZ(),
                 dir.getX(), dir.getY(), dir.getZ(), LOOK_DISTANCE);
         if (s == null) {
-            sender.sendMessage(msg().get("cmd.not-looking"));
+            sender.sendMessage(msg(sender).get("cmd.not-looking"));
         }
         return s;
     }
@@ -424,14 +433,14 @@ public final class MineTVCommand {
 
     private void fail(CommandSender sender, String reasonKey) {
         PluginConfig c = core().config();
-        sender.sendMessage(msg().reason(reasonKey, Messages.text("max_width", c.maxWidth()),
+        sender.sendMessage(msg(sender).reason(reasonKey, Messages.text("max_width", c.maxWidth()),
                 Messages.text("max_height", c.maxHeight()), Messages.text("max", c.playlistImportLimit())));
     }
 
     private void result(CommandSender sender, OpResult r, String successKey,
                         net.kyori.adventure.text.minimessage.tag.resolver.TagResolver... resolvers) {
         if (r.success()) {
-            sender.sendMessage(msg().get(successKey, resolvers));
+            sender.sendMessage(msg(sender).get(successKey, resolvers));
         }
         if (!r.reason().isEmpty()) {
             fail(sender, r.reason());
@@ -484,24 +493,24 @@ public final class MineTVCommand {
     // ================================================================== commands
 
     private int help(CommandContext<CommandSourceStack> ctx) {
-        ctx.getSource().getSender().sendMessage(msg().get("cmd.help"));
+        ctx.getSource().getSender().sendMessage(msg(ctx.getSource().getSender()).get("cmd.help"));
         return Command.SINGLE_SUCCESS;
     }
 
     private int wand(CommandContext<CommandSourceStack> ctx) {
         if (!(ctx.getSource().getSender() instanceof Player player)) {
-            ctx.getSource().getSender().sendMessage(msg().get("cmd.players-only"));
+            ctx.getSource().getSender().sendMessage(msg(ctx.getSource().getSender()).get("cmd.players-only"));
             return 0;
         }
-        player.getInventory().addItem(plugin.wand().create()).values()
+        player.getInventory().addItem(plugin.wand().create(player)).values()
                 .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
-        player.sendMessage(msg().get("cmd.wand-given"));
+        player.sendMessage(msg(player).get("cmd.wand-given"));
         return Command.SINGLE_SUCCESS;
     }
 
     private int create(CommandContext<CommandSourceStack> ctx, String name) {
         if (!(ctx.getSource().getSender() instanceof Player player)) {
-            ctx.getSource().getSender().sendMessage(msg().get("cmd.players-only"));
+            ctx.getSource().getSender().sendMessage(msg(ctx.getSource().getSender()).get("cmd.players-only"));
             return 0;
         }
         if (!core().isReady()) {
@@ -525,7 +534,7 @@ public final class MineTVCommand {
         ScreenService screens = core().screens();
         if (screens.atLimit(actor)) {
             int limit = screens.limitOf(actor);
-            player.sendMessage(msg().get("reasons.selection.limit_reached",
+            player.sendMessage(msg(player).get("reasons.selection.limit_reached",
                     Messages.text("limit", limit == LimitResolver.UNLIMITED ? "∞" : String.valueOf(limit))));
             return 0;
         }
@@ -550,7 +559,7 @@ public final class MineTVCommand {
         for (int cx = box.minChunkX(); cx <= box.maxChunkX(); cx++) {
             for (int cz = box.minChunkZ(); cz <= box.maxChunkZ(); cz++) {
                 if (!Bukkit.isOwnedByCurrentRegion(world, cx, cz) || !world.isChunkLoaded(cx, cz)) {
-                    plugin.tell(player, msg().reason(ReasonKeys.SEL_NOT_LOADED));
+                    plugin.tell(player, msg(player).reason(ReasonKeys.SEL_NOT_LOADED));
                     return;
                 }
             }
@@ -561,7 +570,7 @@ public final class MineTVCommand {
                 for (int z = box.minZ(); z <= box.maxZ(); z++) {
                     Block block = world.getBlockAt(x, y, z);
                     if (!materials.contains(block.getType())) {
-                        plugin.tell(player, msg().reason(ReasonKeys.SEL_WRONG_BLOCK, Messages.text("x", x),
+                        plugin.tell(player, msg(player).reason(ReasonKeys.SEL_WRONG_BLOCK, Messages.text("x", x),
                                 Messages.text("y", y), Messages.text("z", z),
                                 Messages.text("block", block.getType().getKey().asString())));
                         return;
@@ -572,7 +581,7 @@ public final class MineTVCommand {
         ScreenService.CreateResult result = core().screens().create(actor, name, Worlds.key(world), box, facing,
                 rotation);
         if (!result.result().success()) {
-            plugin.tell(player, msg().reason(result.result().reason(),
+            plugin.tell(player, msg(player).reason(result.result().reason(),
                     Messages.text("limit", core().screens().limitOf(actor))));
             return;
         }
@@ -582,9 +591,9 @@ public final class MineTVCommand {
         plugin.getLogger().info(player.getName() + " created screen " + screen.name() + " (" + screen.id() + ") "
                 + size[0] + "x" + size[1] + " in " + screen.world());
         plugin.scheduler().entity(player, () -> {
-            player.sendMessage(msg().get("cmd.created", Messages.text("name", screen.name()),
+            player.sendMessage(msg(player).get("cmd.created", Messages.text("name", screen.name()),
                     Messages.text("width", size[0]), Messages.text("height", size[1]),
-                    Messages.text("facing", lower(facing))));
+                    Messages.text("facing", value(player, "facing", facing))));
             PlayerSession session = core().sessions().get(player.getUniqueId());
             if (session != null && session.isModded()) {
                 core().sender().send(player.getUniqueId(), new S2CPacket.Selection(Worlds.key(world), null, null,
@@ -599,7 +608,7 @@ public final class MineTVCommand {
             return;
         }
         plugin.confirmations().request(actor.uuid(), screen.id());
-        sender.sendMessage(msg().get("cmd.delete-confirm", Messages.text("name", screen.name()),
+        sender.sendMessage(msg(sender).get("cmd.delete-confirm", Messages.text("name", screen.name()),
                 Messages.text("seconds", ConfirmationManager.TIMEOUT_MS / 1000)));
     }
 
@@ -609,7 +618,7 @@ public final class MineTVCommand {
         UUID id = plugin.confirmations().consume(actor.uuid());
         Screen screen = id == null ? null : core().registry().get(id);
         if (screen == null) {
-            sender.sendMessage(msg().get("cmd.nothing-to-confirm"));
+            sender.sendMessage(msg(sender).get("cmd.nothing-to-confirm"));
             return 0;
         }
         OpResult r = core().screens().delete(actor, screen);
@@ -639,7 +648,7 @@ public final class MineTVCommand {
                 op = Bukkit.getOfflinePlayerIfCached(playerName);
             }
             if (op == null) {
-                sender.sendMessage(msg().get("cmd.unknown-player", Messages.text("player", playerName)));
+                sender.sendMessage(msg(sender).get("cmd.unknown-player", Messages.text("player", playerName)));
                 return 0;
             }
             screens = core().registry().ownedBy(op.getUniqueId());
@@ -647,19 +656,19 @@ public final class MineTVCommand {
         }
         screens.sort(java.util.Comparator.comparing(Screen::name, String.CASE_INSENSITIVE_ORDER));
         if (screens.isEmpty()) {
-            sender.sendMessage(msg().get("cmd.list-empty", Messages.text("player", owner)));
+            sender.sendMessage(msg(sender).get("cmd.list-empty", Messages.text("player", owner)));
             return Command.SINGLE_SUCCESS;
         }
-        sender.sendMessage(msg().get("cmd.list-header", Messages.text("player", owner),
+        sender.sendMessage(msg(sender).get("cmd.list-header", Messages.text("player", owner),
                 Messages.text("count", screens.size())));
         for (Screen s : screens) {
             var b = s.bounds();
-            Component line = msg().get("cmd.list-entry", Messages.text("name", s.name()),
+            Component line = msg(sender).get("cmd.list-entry", Messages.text("name", s.name()),
                             Messages.text("owner", s.ownerName()), Messages.text("world", s.world()),
                             Messages.text("x", b.minX()), Messages.text("y", b.minY()), Messages.text("z", b.minZ()),
-                            Messages.text("state", lower(s.state())))
+                            Messages.text("state", value(sender, "state", s.state())))
                     .clickEvent(ClickEvent.runCommand("/minetv info --screen " + s.id()))
-                    .hoverEvent(HoverEvent.showText(msg().get("cmd.list-hover")));
+                    .hoverEvent(HoverEvent.showText(msg(sender).get("cmd.list-hover")));
             sender.sendMessage(line);
         }
         return Command.SINGLE_SUCCESS;
@@ -671,20 +680,24 @@ public final class MineTVCommand {
         PlaybackState p = s.playback();
         QueueItem current = s.currentQueueItem();
         long now = core().now();
+        Messages m = msg(sender);
         String position = current == null ? "-" : TimeParser.format(s.positionAt(now))
                 + (current.durationMs() > 0 ? " / " + TimeParser.format(current.durationMs())
-                : current.isLive() ? " (live)" : "");
-        sender.sendMessage(msg().get("cmd.info",
+                : current.isLive() ? " (" + m.raw("values.live") + ")" : "");
+        sender.sendMessage(m.get("cmd.info",
                 Messages.text("name", s.name()), Messages.text("id", s.id()), Messages.text("owner", s.ownerName()),
                 Messages.text("world", s.world()), Messages.text("x1", b.minX()), Messages.text("y1", b.minY()),
                 Messages.text("z1", b.minZ()), Messages.text("x2", b.maxX()), Messages.text("y2", b.maxY()),
                 Messages.text("z2", b.maxZ()), Messages.text("width", size[0]), Messages.text("height", size[1]),
-                Messages.text("facing", lower(s.facing())), Messages.text("mode", lower(s.mode())),
-                Messages.text("loop", lower(s.loop())), Messages.text("shuffle", s.shuffle() ? "on" : "off"),
-                Messages.text("autoplay", s.autoplay() ? "on" : "off"), Messages.text("audio", lower(s.audioMode())),
+                Messages.text("facing", value(sender, "facing", s.facing())), Messages.text("mode", lower(s.mode())),
+                Messages.text("loop", lower(s.loop())),
+                Messages.text("shuffle", m.raw(s.shuffle() ? "values.enabled" : "values.disabled")),
+                Messages.text("autoplay", m.raw(s.autoplay() ? "values.enabled" : "values.disabled")),
+                Messages.text("audio", lower(s.audioMode())),
                 Messages.text("radius", s.radius()), Messages.text("fit", lower(s.fit())),
-                Messages.text("locked", s.locked() ? "yes" : "no"), Messages.text("trusted", s.trusted().size()),
-                Messages.text("queue", s.queue().size()), Messages.text("state", lower(p.state())),
+                Messages.text("locked", m.raw(s.locked() ? "values.enabled" : "values.disabled")),
+                Messages.text("trusted", s.trusted().size()),
+                Messages.text("queue", s.queue().size()), Messages.text("state", value(sender, "state", p.state())),
                 Messages.text("speed", p.speed()),
                 Messages.text("current", current == null ? "-" : display(current)),
                 Messages.text("position", position)));
@@ -698,16 +711,16 @@ public final class MineTVCommand {
     private void queueList(CommandSender sender, Screen screen) {
         List<QueueItem> q = screen.queue();
         if (q.isEmpty()) {
-            sender.sendMessage(msg().get("cmd.queue-empty", Messages.text("name", screen.name())));
+            sender.sendMessage(msg(sender).get("cmd.queue-empty", Messages.text("name", screen.name())));
             return;
         }
-        sender.sendMessage(msg().get("cmd.queue-header", Messages.text("name", screen.name()),
+        sender.sendMessage(msg(sender).get("cmd.queue-header", Messages.text("name", screen.name()),
                 Messages.text("count", q.size())));
         int current = screen.queueIndex();
         for (int i = 0; i < q.size(); i++) {
             QueueItem item = q.get(i);
-            String duration = item.isLive() ? "live" : TimeParser.format(item.durationMs());
-            Component line = msg().get(i == current ? "cmd.queue-entry-current" : "cmd.queue-entry",
+            String duration = item.isLive() ? msg(sender).raw("values.live") : TimeParser.format(item.durationMs());
+            Component line = msg(sender).get(i == current ? "cmd.queue-entry-current" : "cmd.queue-entry",
                             Messages.text("index", i + 1), Messages.text("title", display(item)),
                             Messages.text("duration", duration), Messages.text("source", lower(item.sourceType())))
                     .clickEvent(ClickEvent.runCommand("/minetv queue jump " + (i + 1) + " --screen " + screen.id()))
@@ -724,7 +737,7 @@ public final class MineTVCommand {
         }
         // Playlists are imported through the mod menu; commands take single videos only.
         if (YouTubeLinks.isPlaylistOnly(clean)) {
-            sender.sendMessage(msg().get("cmd.playlist-via-mod"));
+            sender.sendMessage(msg(sender).get("cmd.playlist-via-mod"));
             return;
         }
         clean = YouTubeLinks.withoutPlaylist(clean);
@@ -756,7 +769,7 @@ public final class MineTVCommand {
                 return;
             }
             core().sender().send(session.uuid(), new S2CPacket.ClientSetting(screen.id(), localKey, localValue));
-            sender.sendMessage(msg().get("cmd.local-applied"));
+            sender.sendMessage(msg(sender).get("cmd.local-applied"));
             return;
         }
         result(sender, shared.get(), successKey, resolvers);
@@ -772,7 +785,7 @@ public final class MineTVCommand {
             String raw = StringArgumentType.getString(ctx, "degrees");
             Integer quarters = SettingValues.rotation(raw);
             if (quarters == null) {
-                s.sendMessage(msg().get("cmd.invalid-choice", Messages.text("value", raw),
+                s.sendMessage(msg(s).get("cmd.invalid-choice", Messages.text("value", raw),
                         Messages.text("choices", String.join(", ", SettingValues.ROTATIONS))));
                 return;
             }
@@ -810,14 +823,14 @@ public final class MineTVCommand {
         }
         core().sender().send(session.uuid(), new S2CPacket.ClientSetting(screen.id(), ClientSettingKey.LOCAL_SEEK,
                 "0"));
-        sender.sendMessage(msg().get("cmd.local-applied"));
+        sender.sendMessage(msg(sender).get("cmd.local-applied"));
     }
 
     private void seek(CommandContext<CommandSourceStack> ctx, CommandSender sender, Actor actor, Screen screen,
                       String text) {
         TimeParser.Time time = TimeParser.parse(text);
         if (time == null) {
-            sender.sendMessage(msg().get("cmd.invalid-time", Messages.text("value", text)));
+            sender.sendMessage(msg(sender).get("cmd.invalid-time", Messages.text("value", text)));
             return;
         }
         String local = time.relative() ? (time.millis() >= 0 ? "+" : "") + time.millis() : Long.toString(time.millis());
@@ -830,16 +843,16 @@ public final class MineTVCommand {
                               String screenArg) {
         CommandSender sender = ctx.getSource().getSender();
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(msg().get("cmd.players-only"));
+            sender.sendMessage(msg(sender).get("cmd.players-only"));
             return 0;
         }
         if (value == null) {
-            sender.sendMessage(msg().get("cmd.invalid-setting"));
+            sender.sendMessage(msg(sender).get("cmd.invalid-setting"));
             return 0;
         }
         PlayerSession session = core().sessions().get(player.getUniqueId());
         if (session == null || !session.isModded()) {
-            sender.sendMessage(msg().get("cmd.mod-required"));
+            sender.sendMessage(msg(sender).get("cmd.mod-required"));
             return 0;
         }
         UUID screenId = null;
@@ -851,7 +864,7 @@ public final class MineTVCommand {
             screenId = screen.id();
         }
         core().sender().send(player.getUniqueId(), new S2CPacket.ClientSetting(screenId, key, value));
-        sender.sendMessage(msg().get("cmd.client-setting", Messages.text("setting", lower(key)),
+        sender.sendMessage(msg(sender).get("cmd.client-setting", Messages.text("setting", lower(key)),
                 Messages.text("value", value)));
         return Command.SINGLE_SUCCESS;
     }

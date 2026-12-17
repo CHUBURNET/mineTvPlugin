@@ -12,6 +12,7 @@ import org.chubur.mineTV.command.ConfirmationManager;
 import org.chubur.mineTV.command.MineTVCommand;
 import org.chubur.mineTV.config.ConfigLoader;
 import org.chubur.mineTV.config.Messages;
+import org.chubur.mineTV.config.Translations;
 import org.chubur.mineTV.config.PluginConfig;
 import org.chubur.mineTV.core.Actor;
 import org.chubur.mineTV.core.MineTVCore;
@@ -45,7 +46,7 @@ public final class MineTV extends JavaPlugin {
     private PaperNetwork network;
     private MineTVCore core;
     private StorageService storage;
-    private volatile Messages messages;
+    private volatile Translations messages;
     private final SelectionManager selections = new SelectionManager();
     private WandService wand;
     private ConfirmationManager confirmations;
@@ -59,7 +60,7 @@ public final class MineTV extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         PluginConfig config = ConfigLoader.load(getConfig(), getLogger());
-        messages = Messages.load(this, config.language(), getLogger());
+        messages = Translations.load(this, config.language(), getLogger());
         scheduler = new PaperTaskScheduler(this);
         network = new PaperNetwork(this, scheduler);
         if (getServer().getPluginManager().isPluginEnabled("LuckPerms")) {
@@ -176,7 +177,7 @@ public final class MineTV extends JavaPlugin {
             getLogger().warning("Database settings changed: restart the server to apply them");
         }
         core.config(config);
-        messages = Messages.load(this, config.language(), getLogger());
+        messages = Translations.load(this, config.language(), getLogger());
         for (PlayerSession session : core.sessions().modded()) {
             core.sender().send(session.uuid(), core.packets().helloAck(session));
         }
@@ -205,7 +206,7 @@ public final class MineTV extends JavaPlugin {
     public void notifyOwner(Screen screen, Actor by) {
         Player owner = getServer().getPlayer(screen.owner());
         if (owner != null) {
-            tell(owner, messages.get("protect.deleted-by", Messages.text("name", screen.name()),
+            tell(owner, messages.of(owner).get("protect.deleted-by", Messages.text("name", screen.name()),
                     Messages.text("player", by.name())));
         }
     }
@@ -215,8 +216,8 @@ public final class MineTV extends JavaPlugin {
         return core;
     }
 
-    /** @return messages */
-    public Messages messages() {
+    /** @return every loaded language; pick one per recipient with {@link Translations#of} */
+    public Translations messages() {
         return messages;
     }
 

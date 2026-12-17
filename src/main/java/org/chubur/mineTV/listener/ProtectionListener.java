@@ -51,11 +51,11 @@ public final class ProtectionListener implements Listener {
         boolean owner = screen.owner().equals(player.getUniqueId());
         if (!owner && !player.hasPermission(Nodes.ADMIN)) {
             event.setCancelled(true);
-            player.sendActionBar(plugin.messages().get("protect.denied"));
+            player.sendActionBar(plugin.messages().of(player).get("protect.denied"));
             return;
         }
         plugin.core().screens().forceDelete(screen);
-        player.sendMessage(plugin.messages().get("protect.deleted", Messages.text("name", screen.name())));
+        player.sendMessage(plugin.messages().of(player).get("protect.deleted", Messages.text("name", screen.name())));
         plugin.getLogger().info(player.getName() + " deleted screen " + screen.name() + " (" + screen.id()
                 + ") by breaking a block");
         if (!owner) {

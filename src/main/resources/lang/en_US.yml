@@ -38,7 +38,7 @@ reasons:
     invalid_index: "<prefix> <red>There is no item with that number."
     unknown_item: "<prefix> <red>That item is no longer in the queue."
     nothing_playing: "<prefix> <red>Nothing is playing."
-    live: "<prefix> <red>Live streams cannot be seeked."
+    live: "<prefix> <red>Pause, seek and speed are not available for live streams."
     invalid_value: "<prefix> <red>Value out of range."
     invalid_name: "<prefix> <red>Invalid name (1-64 characters)."
     name_taken: "<prefix> <red>A screen with that name already exists."
@@ -63,7 +63,7 @@ cmd:
     <white>/mtv url <link></white> <gray>- replace the queue and play</gray>
     <white>/mtv queue add|remove|move|clear|list|jump</white> <gray>- queue</gray>
     <white>/mtv play|pause|next|prev</white>, <white>/mtv seek <time></white>, <white>/mtv speed <x></white>
-    <white>/mtv mode|loop|shuffle|autoplay|audio|radius|fit</white> <gray>- screen settings</gray>
+    <white>/mtv mode|loop|shuffle|autoplay|audio|radius|fit|rotate</white> <gray>- screen settings</gray>
     <white>/mtv rename|flip|lock|unlock|trust|untrust</white> <gray>- screen management</gray>
     <white>/mtv volume|quality|subtitles|audiotrack</white> <gray>- personal settings (mod required)</gray>
     <gray>Without <white>--screen <id|name></white> the screen you look at is used.</gray>
@@ -106,7 +106,7 @@ cmd:
   played: "<prefix> <green>Playing."
   paused: "<prefix> <green>Paused."
   next: "<prefix> <green>Next item."
-  prev: "<prefix> <green>Previous item."
+  prev: "<prefix> <green>Current item restarted."
   seeked: "<prefix> <green>Seeked to <white><time></white>."
   speed: "<prefix> <green>Speed: <white>×<speed></white>."
   mode: "<prefix> <green>Mode: <white><value></white>."
@@ -130,3 +130,21 @@ cmd:
   specify-screen: "<prefix> <red>Specify a screen: <white>--screen <id|name></white>."
   not-looking: "<prefix> <red>Look at a screen (within 64 blocks) or use <white>--screen</white>."
   reloaded: "<prefix> <green>Configuration and language reloaded."
+
+values:
+  enabled: "on"
+  disabled: "off"
+  live: "live"
+  state:
+    idle: "idle"
+    playing: "playing"
+    paused: "paused"
+    waiting_next: "waiting for the next item"
+    error: "error"
+  facing:
+    down: "down"
+    up: "up"
+    north: "north"
+    south: "south"
+    west: "west"
+    east: "east"

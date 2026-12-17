@@ -67,7 +67,7 @@ public final class WandListener implements Listener {
         if (session != null && session.isModded()) {
             plugin.core().sender().send(player.getUniqueId(), packet);
         }
-        Messages m = plugin.messages();
+        Messages m = plugin.messages().of(player);
         player.sendMessage(m.get(first ? "selection.pos1" : "selection.pos2",
                 Messages.text("x", pos.x()), Messages.text("y", pos.y()), Messages.text("z", pos.z())));
         // One line for every player, with or without the mod (PROTOCOL.md §10.1, v2).

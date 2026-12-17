@@ -7,7 +7,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.command.CommandSender;
 import org.chubur.mineTV.config.Messages;
+import org.chubur.mineTV.config.Translations;
 import org.chubur.mineTV.config.PluginConfig;
 
 /** Creates and recognises the selection wand (PersistentDataContainer tag {@code minetv:wand}). */
@@ -15,25 +17,29 @@ public final class WandService {
 
     private final NamespacedKey key;
     private final Supplier<PluginConfig> config;
-    private final Supplier<Messages> messages;
+    private final Supplier<Translations> messages;
 
     /**
      * @param plugin   plugin
      * @param config   config supplier
-     * @param messages messages supplier
+     * @param messages translations supplier
      */
-    public WandService(Plugin plugin, Supplier<PluginConfig> config, Supplier<Messages> messages) {
+    public WandService(Plugin plugin, Supplier<PluginConfig> config, Supplier<Translations> messages) {
         this.key = new NamespacedKey(plugin, "wand");
         this.config = config;
         this.messages = messages;
     }
 
-    /** @return a new tagged wand */
-    public ItemStack create() {
+    /**
+     * @param receiver player who gets the wand; its name and lore are in their language
+     * @return a new tagged wand
+     */
+    public ItemStack create(CommandSender receiver) {
+        Messages m = messages.get().of(receiver);
         ItemStack item = ItemStack.of(config.get().wandMaterial());
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(messages.get().get("wand.name"));
-        meta.lore(java.util.List.of(messages.get().get("wand.lore1"), messages.get().get("wand.lore2")));
+        meta.displayName(m.get("wand.name"));
+        meta.lore(java.util.List.of(m.get("wand.lore1"), m.get("wand.lore2")));
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
         return item;
@@ -52,6 +58,6 @@ public final class WandService {
 
     /** @return a component for logs/tests */
     public Component name() {
-        return messages.get().get("wand.name");
+        return messages.get().defaults().get("wand.name");
     }
 }

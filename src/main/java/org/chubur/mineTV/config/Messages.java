@@ -1,28 +1,18 @@
 package org.chubur.mineTV.config;
 
-import java.io.File;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.Plugin;
 
 /**
- * MiniMessage texts from {@code lang/<language>.yml}. Missing keys fall back to the bundled file of
- * the same language, then to the bundled {@code en_US}. Immutable after loading; a reload creates a
- * new instance.
+ * MiniMessage texts of one language, from {@code lang/<language>.yml}. Missing keys fall back to the
+ * bundled file of the same language, then to the bundled {@code en_US} (set up by
+ * {@link Translations}). Immutable after loading; a reload creates a new instance.
  */
 public final class Messages {
-
-    /** Bundled language files. */
-    public static final List<String> BUNDLED = List.of("ru_RU", "en_US");
 
     private static final MiniMessage MM = MiniMessage.miniMessage();
 
@@ -30,7 +20,7 @@ public final class Messages {
     public static final String DOWNLOAD_LINK = "join.download-link";
 
     /** Pre-fix markup: MiniMessage does not resolve placeholders inside tag arguments. */
-    private static final String BROKEN_DOWNLOAD_CLICK = "<click:open_url:'<url>'>";
+    static final String BROKEN_DOWNLOAD_CLICK = "<click:open_url:'<url>'>";
 
     private final YamlConfiguration lang;
     private final TagResolver prefix;
@@ -38,57 +28,6 @@ public final class Messages {
     private Messages(YamlConfiguration lang) {
         this.lang = lang;
         this.prefix = TagResolver.resolver(Placeholder.component("prefix", MM.deserialize(raw("prefix"))));
-    }
-
-    /**
-     * Loads the language files, copying the bundled ones into the data folder on first start.
-     *
-     * @param plugin   plugin
-     * @param language language name, e.g. {@code ru_RU}
-     * @param logger   logger
-     * @return messages
-     */
-    public static Messages load(Plugin plugin, String language, Logger logger) {
-        for (String name : BUNDLED) {
-            File file = new File(plugin.getDataFolder(), "lang/" + name + ".yml");
-            if (!file.exists()) {
-                plugin.saveResource("lang/" + name + ".yml", false);
-            }
-        }
-        File file = new File(plugin.getDataFolder(), "lang/" + language + ".yml");
-        if (!file.exists()) {
-            logger.warning("Language file lang/" + language + ".yml not found, using ru_RU");
-            file = new File(plugin.getDataFolder(), "lang/ru_RU.yml");
-            language = "ru_RU";
-        }
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
-        String link = yaml.getString(DOWNLOAD_LINK);
-        if (link != null && link.contains(BROKEN_DOWNLOAD_CLICK)) {
-            // Copied by an older version: the link would not open. Fall back to the bundled text.
-            logger.warning("lang/" + language + ".yml: " + DOWNLOAD_LINK + " uses <click:open_url:'<url>'>, "
-                    + "which cannot open the link; using the bundled text. Use <download_click>...</download_click>.");
-            yaml.set(DOWNLOAD_LINK, null);
-        }
-        YamlConfiguration defaults = bundled(plugin, BUNDLED.contains(language) ? language : "en_US");
-        YamlConfiguration english = bundled(plugin, "en_US");
-        if (defaults != null) {
-            if (english != null && defaults != english) {
-                defaults.setDefaults(english);
-            }
-            yaml.setDefaults(defaults);
-        }
-        return new Messages(yaml);
-    }
-
-    private static YamlConfiguration bundled(Plugin plugin, String name) {
-        try (InputStream in = plugin.getResource("lang/" + name + ".yml")) {
-            if (in == null) {
-                return null;
-            }
-            return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-        } catch (java.io.IOException e) {
-            return null;
-        }
     }
 
     /**

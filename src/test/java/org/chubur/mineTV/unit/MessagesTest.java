@@ -19,7 +19,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.chubur.mineTV.config.Messages;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class MessagesTest {
 
@@ -44,7 +44,7 @@ class MessagesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ru_RU", "en_US"})
+    @MethodSource("org.chubur.mineTV.unit.TranslationsTest#languages")
     void downloadLinkOpensTheRealUrl(String language) throws Exception {
         Messages messages = Messages.of(bundled(language));
         // Round-trip through JSON, as the component reaches the client.
@@ -72,7 +72,7 @@ class MessagesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ru_RU", "en_US"})
+    @MethodSource("org.chubur.mineTV.unit.TranslationsTest#languages")
     void invalidUrlRendersWithoutClick(String language) throws Exception {
         Component link = Messages.of(bundled(language)).downloadLink("https://example.com/<bad>");
         List<Component> all = new ArrayList<>();
@@ -86,7 +86,7 @@ class MessagesTest {
      * tags, so no message may put one there.
      */
     @ParameterizedTest
-    @ValueSource(strings = {"ru_RU", "en_US"})
+    @MethodSource("org.chubur.mineTV.unit.TranslationsTest#languages")
     void noPlaceholdersInsideTagArguments(String language) throws Exception {
         YamlConfiguration yaml = bundled(language);
         Pattern argTag = Pattern.compile("<(click|insert|insertion):([^>]*)>");

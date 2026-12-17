@@ -1,254 +1,308 @@
-# MineTV — серверный плагин
+# MineTV: server plugin
 
-MineTV превращает плоские стены, полы и потолки из блоков в видеоэкраны. Видео декодирует и
-рисует клиентский мод MineTV (Fabric), а этот плагин — авторитетный сервер: он хранит экраны,
-права, очереди и общую временную шкалу воспроизведения и синхронизирует всех зрителей.
+🇷🇺 Русская версия → [docs/ru/README.md](docs/ru/README.md)
 
-* Сервер: **Paper, Purpur или Folia, Minecraft Java 26.2 и новее**, **Java 25**.
-* Клиент: мод MineTV (без мода игрок видит только контур экрана из частиц и сообщение со ссылкой).
-* Сетевой протокол: [`PROTOCOL.md`](PROTOCOL.md) (v2), канал `minetv:main`.
-* Лицензия: MIT ([`LICENSE`](LICENSE)).
+MineTV turns flat block walls, floors and ceilings into video screens. The MineTV client mod
+(Fabric) decodes and draws the video. This plugin is the authoritative server: it stores screens,
+permissions, queues and the shared playback timeline, and keeps every viewer in sync.
 
-## Установка
+* Server: **Paper, Purpur or Folia, Minecraft Java 26.2 or newer**, **Java 25**.
+* Client: the MineTV mod. Players without it see only a particle outline of each screen, plus a
+  message with a download link.
+* Network protocol: [`PROTOCOL.md`](PROTOCOL.md) (v2), channel `minetv:main`.
+* License: MIT ([`LICENSE`](LICENSE)).
 
-1. Положите `MineTV-<версия>.jar` в папку `plugins/` и запустите сервер.
-2. При первом запуске создаются `plugins/MineTV/config.yml`, `lang/ru_RU.yml`, `lang/en_US.yml`
-   и база `data.db` (SQLite).
-3. Сервер при первом запуске один раз скачивает из Maven Central драйвер MariaDB (нужен только
-   для MySQL/MariaDB) и резервную копию драйвера SQLite — это стандартный механизм `libraries`
-   Paper. Paper и Folia уже содержат драйвер SQLite, поэтому используется встроенный.
-4. LuckPerms необязателен; если он установлен, работают мета-лимиты и мгновенное обновление прав
-   у игроков с модом.
+## Installation
 
-## Быстрый старт
+1. Put `MineTV-<version>.jar` into `plugins/` and start the server.
+2. The first start creates `plugins/MineTV/config.yml`, the language files in `lang/` and the
+   `data.db` database (SQLite).
+3. On first start the server also downloads two drivers from Maven Central once: the MariaDB
+   driver (needed only for MySQL/MariaDB) and a fallback SQLite driver. This is Paper's standard
+   `libraries` mechanism. Paper and Folia already ship a SQLite driver, and that built-in one is
+   used.
+4. LuckPerms is optional. With it installed, meta limits work, and permission changes reach
+   modded players instantly.
 
-1. Постройте прямоугольник толщиной в один блок из `BLACK_CONCRETE` (материал настраивается).
-2. `/mtv wand` — получить жезл (по умолчанию алмазный топор).
-   **ЛКМ** по блоку — точка 1, **ПКМ** — точка 2. Событие отменяется только если блок — материал
-   экрана, так что топор продолжает работать как обычный инструмент.
-3. Встаньте с той стороны, где должна быть картинка, и введите `/mtv create Кинотеатр`.
-4. `/mtv url https://youtu.be/...` — заменить очередь и сразу запустить видео.
-5. Игроки с модом открывают меню экрана через **Shift + ПКМ** по экрану.
+## Quick start
 
-## Режимы воспроизведения
+1. Build a rectangle exactly one block thick from `BLACK_CONCRETE` (the material is configurable).
+2. Run `/mtv wand` to get the wand (a diamond axe by default).
+   **Left-click** a block for point 1 and **right-click** for point 2. The click is cancelled only
+   on screen material, so the axe still works as a normal tool.
+3. Stand on the side where the picture should be and type `/mtv create Cinema`.
+4. Run `/mtv url https://youtu.be/...` to replace the queue and start the video right away.
+5. Players with the mod open a screen's menu with **Shift + right-click** on the screen.
 
-| Режим | Поведение |
+## Playback modes
+
+| Mode | Behaviour |
 |---|---|
-| `SHARED` (по умолчанию) | Одна общая шкала для всех. Пауза/перемотка/скорость — у всех, у кого есть право управления. |
-| `BROADCAST` | Та же общая шкала, но пауза, перемотка и скорость запрещены всем (включая владельца). Опоздавшие попадают в текущий момент. При переключении в BROADCAST пауза снимается, скорость сбрасывается на 1.0. |
-| `LOCAL` | Очередь и текущий элемент общие, а позицию, паузу и скорость каждый игрок меняет у себя. Следующий элемент включается по `next`/`jump`, либо автоматически, когда владелец досмотрел; если владельца нет рядом — по правилу `localAutoplayFallback`. |
+| `SHARED` (default) | One shared timeline for everyone. Pause, seek and speed apply to all viewers; anyone with the control permission can use them. |
+| `BROADCAST` | The same shared timeline, but pause, seek and speed are denied to everyone, the owner included. Late joiners land at the current moment. Switching to BROADCAST unpauses and resets speed to 1.0. |
+| `LOCAL` | The queue and the current item are shared, but each player controls position, pause and speed for themselves. The next item starts on `next`/`jump`, or automatically once the owner has finished watching. If the owner is not nearby, `localAutoplayFallback` decides. |
 
-Просмотренное уходит из очереди: при переходе к следующему элементу (конец видео, `next`, `jump`,
-пропуск после ошибки) текущий элемент удаляется. Повтор (`loop`): `none` — когда очередь
-опустела, экран останавливается; `one` — элемент повторяется, когда досмотрен (`next` и `jump`
-всё равно переходят дальше); `all` — досмотренный элемент уходит в конец, очередь идёт по кругу.
-При `shuffle on` следующий элемент выбирается случайно среди остальных. `prev` перезапускает
-текущий элемент с начала.
-Ошибка воспроизведения от владельца (или от большинства зрителей) переводит экран в `ERROR` и
-через 3 с переключает на следующий элемент; если следующим оказался бы тот же элемент, экран
-остаётся в `ERROR`.
-После перезапуска сервера экраны `SHARED` встают на паузу на сохранённой позиции, `BROADCAST`
-продолжают играть с неё, прямые трансляции — с «живого края», `LOCAL` запускают текущий элемент
-с начала.
-При выходе из `LOCAL` позиция берётся у того, кто переключил режим из меню мода; при
-переключении командой — с начала.
+Watched items leave the queue. Moving to the next item (end of video, `next`, `jump`, or a skip
+after an error) removes the current one.
 
-## Команды
+Loop (`loop`) has three settings:
+* `none`: the screen stops when the queue runs out.
+* `one`: the item repeats when it finishes (`next` and `jump` still move on).
+* `all`: a finished item goes to the end of the queue, so the queue cycles.
 
-`/minetv` = `/mtv`. У всех команд, работающих с экраном, есть необязательный аргумент
-`--screen <id|название>`; без него берётся экран, на который смотрит игрок (до 64 блоков).
-Из консоли `--screen` обязателен. Названия с пробелами пишутся в кавычках: `--screen "Мой ТВ"`.
-Номера в очереди в командах начинаются с **1**.
+With `shuffle on`, the next item is picked at random from the rest. `prev` restarts the current
+item from the beginning.
 
-| Команда | Описание | Право |
+A playback error from the owner (or from most viewers) puts the screen into `ERROR`. After 3 s it
+moves to the next item. If the next item would be the same one, the screen stays in `ERROR`.
+
+After a server restart:
+* `SHARED` screens are paused at the saved position.
+* `BROADCAST` screens keep playing from it.
+* Live streams resume at the live edge.
+* `LOCAL` screens start the current item from the beginning.
+
+When a screen leaves `LOCAL` through the mod menu, the position comes from the player who switched
+the mode. When it leaves through a command, playback starts from the beginning.
+
+## Commands
+
+`/minetv` = `/mtv`. Every command that acts on a screen takes an optional `--screen <id|name>`;
+without it, the screen the player looks at is used (within 64 blocks). From the console
+`--screen` is required. Quote names that contain spaces: `--screen "My TV"`. Queue numbers in
+commands start at **1**.
+
+| Command | Description | Permission |
 |---|---|---|
-| `/mtv wand` | Выдать жезл выделения | `minetv.create` |
-| `/mtv create [название]` | Создать экран из выделения | `minetv.create` |
-| `/mtv delete` → `/mtv confirm` | Удалить экран (подтверждение в течение 15 с) | владелец / `minetv.admin` |
-| `/mtv list [игрок]` | Список экранов (клик — подробности) | `minetv.use` |
-| `/mtv info` | Сведения об экране | `minetv.use` |
-| `/mtv rename <название>` | Переименовать | настройки экрана |
-| `/mtv flip` | Перевернуть сторону изображения | настройки экрана |
-| `/mtv lock` / `unlock` | Заблокировать / разблокировать | владелец / `minetv.admin` |
-| `/mtv trust <игрок>` / `untrust <игрок>` | Доверенные игроки заблокированного экрана | владелец / `minetv.admin` |
-| `/mtv url <ссылка>` | Заменить очередь и запустить (REPLACE_ALL) | очередь |
-| `/mtv queue add <ссылка>` | Добавить в конец очереди. Как и в `/mtv url`, ссылки на плейлисты YouTube отклоняются (плейлисты импортируются через меню мода, Shift+ПКМ по экрану), а `watch?v=…&list=…` добавляется как одно видео | очередь |
-| `/mtv queue remove <№>` | Удалить элемент | очередь |
-| `/mtv queue move <откуда> <куда>` | Переместить элемент | очередь |
-| `/mtv queue clear` | Очистить очередь | очередь |
-| `/mtv queue list` | Показать очередь (клик — переход) | `minetv.use` |
-| `/mtv queue jump <№>` | Перейти к элементу | очередь |
-| `/mtv play` / `pause` | Воспроизведение / пауза | управление |
-| `/mtv next` / `prev` | Следующий элемент (текущий уходит из очереди) / текущий с начала | очередь |
-| `/mtv seek <время>` | Перемотка: `90`, `1:30`, `1:02:03`, `+10`, `-10` | управление |
-| `/mtv speed <0.25..2.0>` | Скорость | управление |
-| `/mtv mode <local\|shared\|broadcast>` | Режим (BROADCAST требует `minetv.mode.broadcast`) | настройки экрана |
-| `/mtv loop <none\|one\|all>` | Повтор | настройки экрана |
-| `/mtv shuffle <on\|off>` | Перемешивание | настройки экрана |
-| `/mtv autoplay <on\|off>` | Автовоспроизведение | настройки экрана |
-| `/mtv audio <normal\|spatial>` | Режим звука | настройки экрана |
-| `/mtv radius <блоки>` | Радиус звука (до `maxRadius`) | настройки экрана |
-| `/mtv fit <letterbox\|stretch\|crop>` | Масштабирование | настройки экрана |
-| `/mtv rotate [0\|90\|180\|270]` | Поворот изображения по часовой; без аргумента — ещё на 90°. Экран на полу или потолке при создании поворачивается верхом от создателя | настройки экрана |
-| `/mtv volume <0..200>` | Личная громкость (нужен мод) | `minetv.use` |
-| `/mtv quality <auto\|1080p\|720p\|...>` | Личное качество (нужен мод) | `minetv.use` |
-| `/mtv subtitles <off\|код языка>` | Личные субтитры (нужен мод) | `minetv.use` |
-| `/mtv audiotrack <default\|код языка>` | Личная звуковая дорожка (нужен мод) | `minetv.use` |
-| `/mtv reload` | Перезагрузить конфиг и язык | `minetv.reload` |
+| `/mtv wand` | Get the selection wand | `minetv.create` |
+| `/mtv create [name]` | Create a screen from the selection | `minetv.create` |
+| `/mtv delete` → `/mtv confirm` | Delete a screen (confirm within 15 s) | owner / `minetv.admin` |
+| `/mtv list [player]` | List screens (click for details) | `minetv.use` |
+| `/mtv info` | Screen details | `minetv.use` |
+| `/mtv rename <name>` | Rename | screen settings |
+| `/mtv flip` | Flip the picture side | screen settings |
+| `/mtv lock` / `unlock` | Lock / unlock | owner / `minetv.admin` |
+| `/mtv trust <player>` / `untrust <player>` | Trusted players of a locked screen | owner / `minetv.admin` |
+| `/mtv url <link>` | Replace the queue and play (REPLACE_ALL) | queue |
+| `/mtv queue add <link>` | Add to the end of the queue. As with `/mtv url`, YouTube playlist links are rejected (import playlists through the mod menu, Shift+right-click the screen); `watch?v=…&list=…` is added as a single video | queue |
+| `/mtv queue remove <#>` | Remove an item | queue |
+| `/mtv queue move <from> <to>` | Move an item | queue |
+| `/mtv queue clear` | Clear the queue | queue |
+| `/mtv queue list` | Show the queue (click to jump) | `minetv.use` |
+| `/mtv queue jump <#>` | Jump to an item | queue |
+| `/mtv play` / `pause` | Play / pause | control |
+| `/mtv next` / `prev` | Next item (the current one leaves the queue) / restart the current one | queue |
+| `/mtv seek <time>` | Seek: `90`, `1:30`, `1:02:03`, `+10`, `-10` | control |
+| `/mtv speed <0.25..2.0>` | Speed | control |
+| `/mtv mode <local\|shared\|broadcast>` | Mode (BROADCAST needs `minetv.mode.broadcast`) | screen settings |
+| `/mtv loop <none\|one\|all>` | Loop | screen settings |
+| `/mtv shuffle <on\|off>` | Shuffle | screen settings |
+| `/mtv autoplay <on\|off>` | Autoplay | screen settings |
+| `/mtv audio <normal\|spatial>` | Audio mode | screen settings |
+| `/mtv radius <blocks>` | Audio radius (up to `maxRadius`) | screen settings |
+| `/mtv fit <letterbox\|stretch\|crop>` | Scaling | screen settings |
+| `/mtv rotate [0\|90\|180\|270]` | Rotate the picture clockwise; with no argument, by another 90°. A new screen on a floor or ceiling is rotated so its top points away from its creator | screen settings |
+| `/mtv volume <0..200>` | Personal volume (mod required) | `minetv.use` |
+| `/mtv quality <auto\|1080p\|720p\|...>` | Personal quality (mod required) | `minetv.use` |
+| `/mtv subtitles <off\|language code>` | Personal subtitles (mod required) | `minetv.use` |
+| `/mtv audiotrack <default\|language code>` | Personal audio track (mod required) | `minetv.use` |
+| `/mtv reload` | Reload config and languages | `minetv.reload` |
 
-«Управление», «очередь», «настройки экрана» — это биты прав экрана (см. ниже). В режиме `LOCAL`
-команды `play`, `pause`, `seek`, `speed` от игрока с модом применяются только к нему самому.
+"Control", "queue" and "screen settings" are screen permission bits (see below). In `LOCAL` mode,
+`play`, `pause`, `seek` and `speed` from a player with the mod apply to that player only.
 
-## Права
+## Permissions
 
-| Право | Назначение | По умолчанию |
+| Permission | Purpose | Default |
 |---|---|---|
-| `minetv.use` | Открывать меню, смотреть, управлять незаблокированными экранами | все |
-| `minetv.create` | Жезл и создание экранов | все |
-| `minetv.limit.<n>` | Лимит экранов = n (берётся наибольший) | — |
-| `minetv.limit.unlimited` | Без лимита | — |
-| `minetv.source.youtube` / `.twitch` / `.hls` / `.direct` | Разрешённые источники | все |
-| `minetv.mode.broadcast` | Переключать экран в BROADCAST | все |
-| `minetv.bypass.lock` | Управлять заблокированными экранами | — |
-| `minetv.admin` | Всё на любом экране, включая удаление | op |
+| `minetv.use` | Open the menu, watch, control unlocked screens | everyone |
+| `minetv.create` | Wand and screen creation | everyone |
+| `minetv.limit.<n>` | Screen limit = n (the highest one wins) | — |
+| `minetv.limit.unlimited` | No limit | — |
+| `minetv.source.youtube` / `.twitch` / `.hls` / `.direct` | Allowed sources | everyone |
+| `minetv.mode.broadcast` | Switch a screen to BROADCAST | everyone |
+| `minetv.bypass.lock` | Control locked screens | — |
+| `minetv.admin` | Everything on every screen, deletion included | op |
 | `minetv.reload` | `/mtv reload` | op |
 
-Права на конкретном экране:
+Rights on a given screen:
 
-* **Не заблокирован:** каждый с `minetv.use` может управлять, править очередь и настройки.
-* **Заблокирован:** только владелец, доверенные (`/mtv trust`), `minetv.bypass.lock` и `minetv.admin`.
-* Блокировка и удаление — только владелец и `minetv.admin`.
-* В `BROADCAST` управление (пауза/перемотка/скорость) недоступно никому.
-* Сломать блок экрана могут только владелец и `minetv.admin` — при этом удаляется весь экран.
-  Экраны защищены от взрывов, поршней, огня и мобов (эндермены и т. п.).
+* **Unlocked:** anyone with `minetv.use` can control playback and edit the queue and settings.
+* **Locked:** only the owner, trusted players (`/mtv trust`), `minetv.bypass.lock` and
+  `minetv.admin`.
+* Only the owner and `minetv.admin` can lock or delete.
+* In `BROADCAST`, nobody can pause, seek or change speed.
+* Only the owner and `minetv.admin` can break a screen block, and doing so deletes the whole
+  screen. Screens are protected from explosions, pistons, fire and mobs (endermen and the like).
 
-### Лимит экранов
+### Screen limit
 
-Лимит считается по всем экранам игрока на сервере. Порядок определения:
+The limit counts all of a player's screens on the server. It is determined in this order:
 
-1. `minetv.limit.unlimited` → без лимита;
-2. мета-ключ LuckPerms `minetv-limit` (число, `unlimited` или `-1`), если LuckPerms установлен;
-3. наибольшее из выданных `minetv.limit.<n>`;
-4. `screen.defaultScreenLimit` из конфига (по умолчанию 3).
+1. `minetv.limit.unlimited`: no limit.
+2. The LuckPerms meta key `minetv-limit` (a number, `unlimited` or `-1`), if LuckPerms is
+   installed.
+3. The highest granted `minetv.limit.<n>`.
+4. `screen.defaultScreenLimit` from the config (3 by default).
 
-Администраторы (`minetv.admin`) лимита не имеют.
+Administrators (`minetv.admin`) have no limit.
 
-### Примеры для LuckPerms
+### LuckPerms examples
 
 ```
-# всем по 2 экрана
+# 2 screens for everyone
 /lp group default permission set minetv.limit.2 true
-# VIP — 10 экранов через мета-ключ (перекрывает minetv.limit.<n>)
+# VIP: 10 screens via the meta key (overrides minetv.limit.<n>)
 /lp group vip meta set minetv-limit 10
-# конкретному игроку — без лимита
+# one player: no limit
 /lp user Steve permission set minetv.limit.unlimited true
-# запретить всем Twitch и прямые ссылки
+# forbid Twitch and direct links for everyone
 /lp group default permission set minetv.source.twitch false
 /lp group default permission set minetv.source.direct false
-# модераторы управляют чужими заблокированными экранами
+# moderators control other players' locked screens
 /lp group moderator permission set minetv.bypass.lock true
-# администраторы MineTV
+# MineTV administrators
 /lp group admin permission set minetv.admin true
-# запретить игрокам режим трансляции
+# forbid broadcast mode for players
 /lp group default permission set minetv.mode.broadcast false
 ```
 
-При наличии LuckPerms изменения прав сразу отправляются игрокам с модом (`HelloAck` с новыми
-источниками и `PermissionsUpdate` для видимых экранов).
+With LuckPerms installed, permission changes reach modded players immediately (`HelloAck` with
+the new sources, and `PermissionsUpdate` for visible screens).
 
-## Конфигурация (`config.yml`)
+## Configuration (`config.yml`)
 
-Все ключи прокомментированы в самом файле. `/mtv reload` применяет всё, кроме раздела `database`.
+Every key is commented in the file itself. `/mtv reload` applies everything except `database`.
 
-| Ключ | По умолчанию | Описание |
+| Key | Default | Description |
 |---|---|---|
-| `language` | `ru_RU` | Файл языка из `lang/` |
-| `debug` | `false` | Подробный лог |
-| `screen.materials` | `[BLACK_CONCRETE]` | Из каких блоков может состоять экран |
-| `screen.maxWidth` / `maxHeight` | `50` / `50` | Максимальный размер картинки |
-| `screen.defaultScreenLimit` | `3` | Лимит экранов по умолчанию |
-| `screen.maxRadius` / `defaultRadius` | `64` / `24` | Радиус звука |
-| `screen.playlistImportLimit` | `200` | Максимум элементов в очереди экрана |
-| `wand.material` | `DIAMOND_AXE` | Предмет-жезл |
-| `wand.requireTag` | `false` | `true` — работает только жезл из `/mtv wand` |
-| `network.trackingRange` | `128` | Радиус, в котором экраны отправляются игрокам с модом |
-| `network.modDetectionTimeoutSeconds` | `5` | Сколько ждать рукопожатия мода |
-| `network.localAutoplayFallback` | `ALL_VIEWERS_ENDED` | `ALL_VIEWERS_ENDED`, `FIRST_VIEWER_ENDED` или `NEVER` |
-| `network.rateLimits.control` / `queueEdit` / `other` | `10` / `10` / `20` | Пакетов в секунду на игрока |
-| `nonModded.joinMessage` | `true` | Сообщение игрокам без мода |
-| `nonModded.showDownloadLink` / `downloadUrl` | `true` / `""` | Ссылка на мод (плейсхолдер `<download_link>`) |
-| `nonModded.particles` | `true` | Контур из частиц |
-| `nonModded.particleRange` | `32` | Дальность контура |
-| `nonModded.particleIntervalTicks` | `20` | Период (тики) |
-| `nonModded.particleSpacing` | `0.5` | Шаг частиц (блоки) |
-| `nonModded.particleColor` / `particleSize` | `#00E5FF` / `1.0` | Цвет и размер `DUST` |
-| `database.*` | SQLite | См. ниже |
-| `metrics.enabled` / `serviceId` | `false` / `0` | bStats (по умолчанию выключено) |
+| `language` | `en_US` | Language of the console, and of players whose client language has no file |
+| `debug` | `false` | Verbose log |
+| `screen.materials` | `[BLACK_CONCRETE]` | Blocks a screen may consist of |
+| `screen.maxWidth` / `maxHeight` | `50` / `50` | Maximum picture size |
+| `screen.defaultScreenLimit` | `3` | Default screen limit |
+| `screen.maxRadius` / `defaultRadius` | `64` / `24` | Audio radius |
+| `screen.playlistImportLimit` | `200` | Maximum items in a screen's queue |
+| `wand.material` | `DIAMOND_AXE` | Wand item |
+| `wand.requireTag` | `false` | `true`: only the wand from `/mtv wand` works |
+| `network.trackingRange` | `128` | Range within which screens are sent to modded players |
+| `network.modDetectionTimeoutSeconds` | `5` | How long to wait for the mod handshake |
+| `network.localAutoplayFallback` | `ALL_VIEWERS_ENDED` | `ALL_VIEWERS_ENDED`, `FIRST_VIEWER_ENDED` or `NEVER` |
+| `network.rateLimits.control` / `queueEdit` / `other` | `10` / `10` / `20` | Packets per second per player |
+| `nonModded.joinMessage` | `true` | Message to players without the mod |
+| `nonModded.showDownloadLink` / `downloadUrl` | `true` / `""` | Mod link (placeholder `<download_link>`) |
+| `nonModded.particles` | `true` | Particle outline |
+| `nonModded.particleRange` | `32` | Outline range |
+| `nonModded.particleIntervalTicks` | `20` | Period (ticks) |
+| `nonModded.particleSpacing` | `0.5` | Particle spacing (blocks) |
+| `nonModded.particleColor` / `particleSize` | `#00E5FF` / `1.0` | `DUST` colour and size |
+| `database.*` | SQLite | See below |
+| `metrics.enabled` / `serviceId` | `false` / `0` | bStats (off by default) |
 
-### База данных
+### Database
 
-* **SQLite** (по умолчанию): файл `plugins/MineTV/data.db`.
-* **MySQL / MariaDB**: `database.type: mysql`, заполните `host`, `port`, `name`, `user`,
-  `password`; пул соединений HikariCP (`poolSize`). Используется драйвер MariaDB Connector/J,
-  он работает и с MySQL. Доп. параметры JDBC — `database.properties` (например `useSsl=false`).
-* Схема версионируется (таблица `<prefix>schema`) и обновляется автоматически.
-* Всё хранится в памяти и записывается асинхронно с задержкой: позиция воспроизведения — не чаще
-  раза в 5 секунд на экран; при остановке сервера всё сохраняется синхронно.
+* **SQLite** (default): the file `plugins/MineTV/data.db`.
+* **MySQL / MariaDB**: set `database.type: mysql` and fill in `host`, `port`, `name`, `user`,
+  `password`.
+  * Connections use a HikariCP pool (`poolSize`).
+  * The driver is MariaDB Connector/J, which also works with MySQL.
+  * Extra JDBC options go in `database.properties` (for example `useSsl=false`).
+* The schema is versioned (table `<prefix>schema`) and upgraded automatically.
+* Everything is kept in memory and written asynchronously with a delay. The playback position is
+  written at most once every 5 seconds per screen. On server shutdown everything is saved
+  synchronously.
 
-## Игроки без мода
+## Players without the mod
 
-* Через `modDetectionTimeoutSeconds` секунд без рукопожатия игрок считается «без мода» и
-  получает сообщение `join.no-mod` (MiniMessage, плейсхолдер `<download_link>`).
-* Вокруг экранов в радиусе `particleRange` рисуется контур из частиц `DUST` — только для таких
-  игроков. Игроки с несовместимой версией мода получают сообщение `join.outdated` и тоже видят контур.
+* A player counts as "without the mod" after `modDetectionTimeoutSeconds` seconds with no
+  handshake. They then get the `join.no-mod` message (MiniMessage, placeholder `<download_link>`).
+* Only these players see a `DUST` particle outline around screens within `particleRange`.
+* Players with an incompatible mod version get the `join.outdated` message and see the outline
+  too.
 
-## Языки
+## Languages
 
-`lang/ru_RU.yml` и `lang/en_US.yml`, формат MiniMessage. Отсутствующие ключи берутся из встроенного
-файла. Можно добавить свой язык (`lang/de_DE.yml`) и указать его в `language`.
+Each player gets server messages in their Minecraft client's language: chat, action bar, command
+errors and denials. If there is no file for that language, the plugin falls back in this order:
+1. the same language from another country (for example `pt_PT` → `pt_BR`, `zh_TW` → `zh_CN`);
+2. `language` from the config;
+3. English.
 
-## Для разработчиков мода
+The console uses `language` (default `en_US`).
 
-Плагин реализует `PROTOCOL.md` v2 без отступлений: раздел «10. Clarifications» (ключи перевода,
-форматы `ClientSetting`, правила поведения) и «11. Changes in v2» (`ScreenData.rotation` и
-`SET_ROTATION`, `SET_MODE` с `positionMs`, просмотренные элементы уходят из очереди, SHARED на
-паузе после перезапуска). Клиенты v1 получают сообщение об устаревшем моде. Причину проблемы с
-выделением показывает сервер в action bar всем игрокам; мод рисует только контур.
+Bundled languages (`lang/*.yml`, MiniMessage format):
 
-## Сборка и тесты
+| Language | File |
+|---|---|
+| English | `en_US` |
+| Russian | `ru_RU` |
+| Ukrainian | `uk_UA` |
+| German | `de_DE` |
+| French | `fr_FR` |
+| Spanish | `es_ES` |
+| Portuguese (Brazil) | `pt_BR` |
+| Polish | `pl_PL` |
+| Simplified Chinese | `zh_CN` |
+| Japanese | `ja_JP` |
+
+A key missing from a file is taken from the bundled file of the same language, then from English.
+To add a language of your own, drop a file into `lang/` (for example `lang/ko_KR.yml`). Command
+and permission names (`/mtv`, `minetv.*`) are never translated.
+
+All translations except English and Russian are machine translations. If you spot a mistake or
+an awkward phrase, please open an issue on GitHub.
+
+## For mod developers
+
+The plugin implements `PROTOCOL.md` v2 with no deviations. That includes section
+"10. Clarifications" (translation keys, `ClientSetting` formats, behaviour rules) and
+"11. Changes in v2":
+* `ScreenData.rotation` and `SET_ROTATION`;
+* `SET_MODE` with `positionMs`;
+* watched items leave the queue;
+* SHARED screens are paused after a restart.
+
+v1 clients get the outdated-mod message. Selection problems are explained by the server in the
+action bar to every player; the mod only draws the outline.
+
+## Building and tests
 
 ```
-./gradlew build        # тесты + build/libs/mineTV-<версия>.jar (shaded, библиотеки в org.chubur.mineTV.libs)
-./gradlew runServer    # тестовый Paper 26.2 в ./run
-./gradlew runFolia     # тестовый Folia 26.2 в ./run-folia
+./gradlew build        # tests + build/libs/mineTV-<version>.jar (shaded, libraries in org.chubur.mineTV.libs)
+./gradlew runServer    # test Paper 26.2 in ./run
+./gradlew runFolia     # test Folia 26.2 in ./run-folia
 ```
 
-Тесты: кодек протокола (включая примеры `300 → AC 02` и `"hi" → 02 68 69`, кругооборот всех
-пакетов), «фейковый клиент», который подаёт сырые байты в обработчики и проверяет ответные пакеты
-(рукопожатие, права, режимы, очередь, автовоспроизведение, повтор/перемешивание, ошибки,
-метаданные, дальность, ограничение частоты), и сохранение в настоящую SQLite-базу с
-восстановлением после перезапуска.
+Tests cover:
+* the protocol codec, including the examples `300 → AC 02` and `"hi" → 02 68 69` and a round trip
+  of every packet;
+* a fake client that feeds raw bytes to the handlers and checks the packets sent back:
+  handshake, permissions, modes, queue, autoplay, loop/shuffle, errors, metadata, range and rate
+  limiting;
+* persistence to a real SQLite database, with recovery after a restart;
+* language files: the same keys and placeholders in every language, and the choice of language
+  per client locale.
 
-## Известные ограничения
+## Known limitations
 
-* **Загрузка своих файлов** в этой версии не поддерживается; источники — только ссылки
-  (YouTube, Twitch, HLS `.m3u8`, прямые http(s)). Плагин сам ничего не скачивает и не разрешает.
-* **Точность `ClockPong`.** Плагин отвечает на `ClockPing` сразу в том потоке, в котором сервер
-  передал ему сообщение, не дожидаясь тика. Но Paper/Folia передают плагинам сообщения канала из
-  основного/регионального потока, а не из Netty, и публичного API для перехвата раньше нет.
-  Задержка до обработки входит в RTT; клиент компенсирует её, беря замер с минимальным RTT
-  (PROTOCOL.md §7).
-* **Драйвер SQLite не перемещается (relocate) в jar:** его JNI-методы привязаны к пакету
-  `org.sqlite`. Используется драйвер, встроенный в Paper/Folia (с резервной загрузкой через
-  `libraries`).
-* Без LuckPerms изменение прав игрока (например, через другой плагин прав) доходит до клиента при
-  следующем `ScreenFull` (вход в зону, перезаход, изменение экрана); сами права при этом
-  проверяются на сервере для каждого пакета всегда.
-* Определение «экрана, на который смотрит игрок» считает пересечение луча с экранами и не
-  учитывает блоки, которые их загораживают.
-* Создание экрана требует, чтобы вся его область была загружена (подойдите ближе).
-* Настройки `database` применяются только после перезапуска.
-* В MySQL/MariaDB DDL-команды не транзакционны: если миграция прервётся посреди шага, его нужно
-  будет откатить вручную (в SQLite шаг откатывается автоматически).
-* Плагин проверен на Paper и Folia 26.2 с консольными сценариями и «фейковым клиентом»; настоящего
-  мода на момент выпуска нет, поэтому сквозная проверка с клиентом ещё не проводилась.
+* **Uploading your own files** is not supported in this version. Sources are links only (YouTube,
+  Twitch, HLS `.m3u8`, direct http(s)). The plugin itself never downloads or resolves anything.
+* **`ClockPong` accuracy.** The plugin answers a `ClockPing` immediately, on the thread where the
+  server delivers the message, without waiting for a tick. However, Paper and Folia deliver
+  channel messages to plugins on the main or region thread, not on Netty, and there is no public
+  API to intercept them earlier. The delay before handling is part of the RTT; the client
+  compensates by using the sample with the lowest RTT (PROTOCOL.md §7).
+* **The SQLite driver is not relocated in the jar**, because its JNI methods are bound to the
+  `org.sqlite` package. The driver built into Paper/Folia is used, with a fallback download via
+  `libraries`.
+* Without LuckPerms, a permission change made another way (for example by another permissions
+  plugin) reaches the client with the next `ScreenFull`: entering the range, rejoining, or a
+  change to the screen. The server itself always checks permissions on every packet.
+* Finding "the screen the player looks at" intersects the view ray with screens and ignores
+  blocks in between.
+* Creating a screen requires its whole area to be loaded (move closer).
+* `database` settings take effect only after a restart.
+* MySQL/MariaDB DDL statements are not transactional. If a migration step is interrupted, it has
+  to be rolled back by hand; in SQLite the step rolls back automatically.
+* The plugin was tested on Paper and Folia 26.2 with console scenarios and the fake client. There
+  was no real mod at release time, so no end-to-end test with the client has been done yet.

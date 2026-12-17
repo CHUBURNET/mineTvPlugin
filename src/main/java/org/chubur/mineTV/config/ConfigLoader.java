@@ -91,7 +91,7 @@ public final class ConfigLoader {
                 db == null ? "" : db.getString("properties", ""));
 
         return new PluginConfig(
-                c.getString("language", "ru_RU"),
+                c.getString("language", "en_US"),
                 c.getBoolean("debug", false),
                 Set.copyOf(materials),
                 wand,

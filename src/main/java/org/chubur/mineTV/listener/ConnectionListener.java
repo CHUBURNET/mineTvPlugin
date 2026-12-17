@@ -54,7 +54,7 @@ public final class ConnectionListener implements Listener {
         if (!nm.joinMessageEnabled()) {
             return;
         }
-        Messages m = plugin.messages();
+        Messages m = plugin.messages().of(player);
         Component link = nm.showDownloadLink() && !nm.downloadUrl().isBlank()
                 ? m.downloadLink(nm.downloadUrl()) : Component.empty();
         player.sendMessage(m.get("join.no-mod", Messages.component("download_link", link)));
@@ -67,7 +67,7 @@ public final class ConnectionListener implements Listener {
             return;
         }
         PluginConfig.NonModded nm = plugin.core().config().nonModded();
-        Messages m = plugin.messages();
+        Messages m = plugin.messages().of(player);
         Component link = nm.showDownloadLink() && !nm.downloadUrl().isBlank()
                 ? m.downloadLink(nm.downloadUrl()) : Component.empty();
         plugin.tell(player, m.get("join.outdated", Messages.text("client", clientVersion),

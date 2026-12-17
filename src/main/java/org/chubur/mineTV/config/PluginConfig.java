@@ -7,7 +7,7 @@ import org.bukkit.Material;
  * Immutable snapshot of {@code config.yml}. A new instance replaces the old one on {@code /mtv reload};
  * readers always go through {@code MineTVCore#config()} and never cache an instance for long.
  *
- * @param language                   language file name without extension, e.g. {@code ru_RU}
+ * @param language                   language file name without extension, e.g. {@code en_US}; the fallback when a player's client language has no file
  * @param debug                      verbose logging
  * @param screenMaterials            materials a screen may consist of
  * @param wandMaterial               wand item material
