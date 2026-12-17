@@ -11,6 +11,7 @@ MineTV превращает плоские стены, полы и потолк�
 * Сетевой протокол: [`PROTOCOL.md`](../../PROTOCOL.md) (v2), канал `minetv:main`.
 * Лицензия: MIT ([`LICENSE`](../../LICENSE)). Сторонние компоненты и их лицензии:
   [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) (на английском).
+* Изменения между версиями: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Установка
 

@@ -12,6 +12,7 @@ permissions, queues and the shared playback timeline, and keeps every viewer in 
 * Network protocol: [`PROTOCOL.md`](PROTOCOL.md) (v2), channel `minetv:main`.
 * License: MIT ([`LICENSE`](LICENSE)). Third-party components and their licenses:
   [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+* Changes between versions: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Installation
 

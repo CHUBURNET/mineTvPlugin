@@ -2,6 +2,21 @@
 
 Binding contract: `PROTOCOL.md` (v2 since 1.0.0-beta.2). Spec: `PLUGIN_PROMPT.md`.
 
+## Changelog rule
+
+`CHANGELOG.md` (English, Keep a Changelog) and its Russian copy `docs/ru/CHANGELOG.md` are kept
+up to date with every change:
+
+* Every user-visible change (players, server administrators: features, fixes, commands,
+  permissions, config, compatibility) goes into `## [Unreleased]` of both files **in the same
+  commit as the change**, under Added / Changed / Fixed / Removed. Internal details (classes,
+  refactoring, tests) are left out unless they affect users.
+* Always mark changes that need action (protocol version bump, removed or renamed settings, the
+  mod must be updated together with the plugin) and state the minimum compatible mod version.
+* On release, `[Unreleased]` becomes `## [1.0.0-beta.N] - YYYY-MM-DD` in the same commit that
+  bumps `version` in `gradle.properties`; a new empty `[Unreleased]` stays on top, and the
+  compare links at the bottom are updated.
+
 ## Verified toolchain (looked up on 2026-12-14)
 
 | Item | Version | Source |
