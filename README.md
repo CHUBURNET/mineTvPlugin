@@ -10,7 +10,8 @@ permissions, queues and the shared playback timeline, and keeps every viewer in 
 * Client: the MineTV mod. Players without it see only a particle outline of each screen, plus a
   message with a download link.
 * Network protocol: [`PROTOCOL.md`](PROTOCOL.md) (v2), channel `minetv:main`.
-* License: MIT ([`LICENSE`](LICENSE)).
+* License: MIT ([`LICENSE`](LICENSE)). Third-party components and their licenses:
+  [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Installation
 
@@ -304,5 +305,5 @@ Tests cover:
 * `database` settings take effect only after a restart.
 * MySQL/MariaDB DDL statements are not transactional. If a migration step is interrupted, it has
   to be rolled back by hand; in SQLite the step rolls back automatically.
-* The plugin was tested on Paper and Folia 26.2 with console scenarios and the fake client. There
-  was no real mod at release time, so no end-to-end test with the client has been done yet.
+* Watching requires the MineTV client mod for Fabric 26.2 (mod page: TODO). The plugin was
+  tested together with it: a sync test with two clients against Paper, and manual play.

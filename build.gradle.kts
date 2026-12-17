@@ -82,6 +82,10 @@ tasks {
         filesMatching("plugin.yml") {
             expand(props)
         }
+        // Licence texts travel with the jar (the root of the archive).
+        from(layout.projectDirectory) {
+            include("LICENSE", "THIRD_PARTY_NOTICES.md")
+        }
     }
 }
 
