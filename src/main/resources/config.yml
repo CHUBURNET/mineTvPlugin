@@ -55,10 +55,10 @@ network:
 nonModded:
   # Message for players without the mod (lang key "join.no-mod"). false disables it.
   joinMessage: true
-  # Include the download link (<download_link> placeholder) in the message.
+  # Include the link to the mod page (<download_link> placeholder) in the message.
+  # The address is fixed: https://www.curseforge.com/minecraft/mc-mods/minetv
+  # false hides the link; it cannot be changed to another address.
   showDownloadLink: true
-  # Page where players can download the mod. Empty = no link is shown.
-  downloadUrl: ""
   # Particle outline around screens, visible only to players without the mod.
   particles: true
   # Only screens within this many blocks get an outline.

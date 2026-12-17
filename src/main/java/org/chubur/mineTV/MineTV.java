@@ -11,6 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.chubur.mineTV.command.ConfirmationManager;
 import org.chubur.mineTV.command.MineTVCommand;
 import org.chubur.mineTV.config.ConfigLoader;
+import org.chubur.mineTV.config.ConfigMigration;
 import org.chubur.mineTV.config.Messages;
 import org.chubur.mineTV.config.Translations;
 import org.chubur.mineTV.config.PluginConfig;
@@ -59,6 +60,7 @@ public final class MineTV extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        ConfigMigration.migrate(getDataFolder().toPath().resolve("config.yml"), getLogger());
         PluginConfig config = ConfigLoader.load(getConfig(), getLogger());
         messages = Translations.load(this, config.language(), getLogger());
         scheduler = new PaperTaskScheduler(this);
@@ -171,6 +173,7 @@ public final class MineTV extends JavaPlugin {
 
     /** Reloads config and language; pushes new limits to mod players. */
     public void reload() {
+        ConfigMigration.migrate(getDataFolder().toPath().resolve("config.yml"), getLogger());
         reloadConfig();
         PluginConfig config = ConfigLoader.load(getConfig(), getLogger());
         if (!config.database().equals(core.config().database())) {

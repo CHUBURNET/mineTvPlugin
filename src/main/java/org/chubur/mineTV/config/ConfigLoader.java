@@ -52,22 +52,9 @@ public final class ConfigLoader {
         float defaultRadius = (float) clamp(c.getDouble("screen.defaultRadius", 24), 1, maxRadius,
                 "screen.defaultRadius", logger);
 
-        String downloadUrl = c.getString("nonModded.downloadUrl", "").trim();
-        if (!downloadUrl.isEmpty()) {
-            try {
-                java.net.URI uri = new java.net.URI(downloadUrl);
-                if (!"http".equalsIgnoreCase(uri.getScheme()) && !"https".equalsIgnoreCase(uri.getScheme())) {
-                    throw new java.net.URISyntaxException(downloadUrl, "not http(s)");
-                }
-            } catch (java.net.URISyntaxException e) {
-                logger.warning("config.yml: nonModded.downloadUrl is not a valid http(s) URL; "
-                        + "the download link will not be clickable");
-            }
-        }
         PluginConfig.NonModded nonModded = new PluginConfig.NonModded(
                 c.getBoolean("nonModded.joinMessage", true),
                 c.getBoolean("nonModded.showDownloadLink", true),
-                downloadUrl,
                 c.getBoolean("nonModded.particles", true),
                 (int) clamp(c.getInt("nonModded.particleRange", 32), 1, 256, "nonModded.particleRange", logger),
                 (int) clamp(c.getInt("nonModded.particleIntervalTicks", 20), 5, 1200,

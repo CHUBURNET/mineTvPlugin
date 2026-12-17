@@ -53,11 +53,16 @@ public record PluginConfig(
         int metricsServiceId) {
 
     /**
+     * The mod page that players without the mod (or with an incompatible one) are sent to. Fixed on
+     * purpose: {@code nonModded.showDownloadLink} can hide the link but not point it elsewhere.
+     */
+    public static final String MOD_DOWNLOAD_URL = "https://www.curseforge.com/minecraft/mc-mods/minetv";
+
+    /**
      * Settings for players without the mod.
      *
      * @param joinMessageEnabled    send the join message
      * @param showDownloadLink      include the download link
-     * @param downloadUrl           mod download URL
      * @param particlesEnabled      draw particle outlines
      * @param particleRange         max distance to a screen in blocks
      * @param particleIntervalTicks ticks between outlines
@@ -65,7 +70,7 @@ public record PluginConfig(
      * @param particleColor         RGB colour
      * @param particleSize          dust size
      */
-    public record NonModded(boolean joinMessageEnabled, boolean showDownloadLink, String downloadUrl,
+    public record NonModded(boolean joinMessageEnabled, boolean showDownloadLink,
                             boolean particlesEnabled, int particleRange, int particleIntervalTicks,
                             double particleSpacing, int particleColor, float particleSize) {
     }
@@ -101,7 +106,7 @@ public record PluginConfig(
     public static PluginConfig testDefaults() {
         return new PluginConfig("en_US", false, Set.of(), null, false, 50, 50, 3, 64f, 24f, 200, 128, 5,
                 LocalAutoplayFallback.ALL_VIEWERS_ENDED, 10, 10, 20,
-                new NonModded(true, true, "", true, 32, 20, 0.5, 0x00FFFF, 1f),
+                new NonModded(true, true, true, 32, 20, 0.5, 0x00FFFF, 1f),
                 new Database("sqlite", "data.db", "localhost", 3306, "minetv", "root", "", 4, "minetv_", ""),
                 false, 0);
     }

@@ -41,21 +41,15 @@ public final class Messages {
     }
 
     /**
-     * Renders the mod download link. The URL is never inserted into markup: the click is the
-     * {@code <download_click>} styling tag and the shown address is the escaped {@code <url>} text.
+     * Renders the link to the mod page ({@link PluginConfig#MOD_DOWNLOAD_URL}). The URL is never
+     * inserted into markup: the click is the {@code <download_click>} styling tag and the shown
+     * address is the escaped {@code <url>} text.
      *
-     * @param url download URL
      * @return component
      */
-    public Component downloadLink(String url) {
-        TagResolver click;
-        try {
-            click = Placeholder.styling("download_click", ClickEvent.openUrl(url));
-        } catch (IllegalArgumentException e) {
-            // Not a valid URI (ConfigLoader warns about it): show the text without a click.
-            click = Placeholder.styling("download_click");
-        }
-        return get(DOWNLOAD_LINK, click, text("url", url));
+    public Component downloadLink() {
+        String url = PluginConfig.MOD_DOWNLOAD_URL;
+        return get(DOWNLOAD_LINK, Placeholder.styling("download_click", ClickEvent.openUrl(url)), text("url", url));
     }
 
     /** @return the raw MiniMessage string of a key, or the key itself if missing */

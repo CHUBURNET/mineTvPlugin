@@ -191,7 +191,7 @@ Every key is commented in the file itself. `/mtv reload` applies everything exce
 | `network.localAutoplayFallback` | `ALL_VIEWERS_ENDED` | `ALL_VIEWERS_ENDED`, `FIRST_VIEWER_ENDED` or `NEVER` |
 | `network.rateLimits.control` / `queueEdit` / `other` | `10` / `10` / `20` | Packets per second per player |
 | `nonModded.joinMessage` | `true` | Message to players without the mod |
-| `nonModded.showDownloadLink` / `downloadUrl` | `true` / `""` | Mod link (placeholder `<download_link>`) |
+| `nonModded.showDownloadLink` | `true` | Link to the mod page (placeholder `<download_link>`). The address is fixed, https://www.curseforge.com/minecraft/mc-mods/minetv; `false` hides the link |
 | `nonModded.particles` | `true` | Particle outline |
 | `nonModded.particleRange` | `32` | Outline range |
 | `nonModded.particleIntervalTicks` | `20` | Period (ticks) |
@@ -217,6 +217,9 @@ Every key is commented in the file itself. `/mtv reload` applies everything exce
 
 * A player counts as "without the mod" after `modDetectionTimeoutSeconds` seconds with no
   handshake. They then get the `join.no-mod` message (MiniMessage, placeholder `<download_link>`).
+  The link always leads to the mod page, https://www.curseforge.com/minecraft/mc-mods/minetv.
+  `nonModded.showDownloadLink: false` hides it. The old `nonModded.downloadUrl` setting is no
+  longer used: on start the plugin removes it from `config.yml` and logs a warning once.
 * Only these players see a `DUST` particle outline around screens within `particleRange`.
 * Players with an incompatible mod version get the `join.outdated` message and see the outline
   too.
@@ -305,5 +308,5 @@ Tests cover:
 * `database` settings take effect only after a restart.
 * MySQL/MariaDB DDL statements are not transactional. If a migration step is interrupted, it has
   to be rolled back by hand; in SQLite the step rolls back automatically.
-* Watching requires the MineTV client mod for Fabric 26.2 (mod page: TODO). The plugin was
+* Watching requires the MineTV client mod for Fabric 26.2 (mod page: https://www.curseforge.com/minecraft/mc-mods/minetv). The plugin was
   tested together with it: a sync test with two clients against Paper, and manual play.

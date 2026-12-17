@@ -55,8 +55,7 @@ public final class ConnectionListener implements Listener {
             return;
         }
         Messages m = plugin.messages().of(player);
-        Component link = nm.showDownloadLink() && !nm.downloadUrl().isBlank()
-                ? m.downloadLink(nm.downloadUrl()) : Component.empty();
+        Component link = nm.showDownloadLink() ? m.downloadLink() : Component.empty();
         player.sendMessage(m.get("join.no-mod", Messages.component("download_link", link)));
     }
 
@@ -68,8 +67,7 @@ public final class ConnectionListener implements Listener {
         }
         PluginConfig.NonModded nm = plugin.core().config().nonModded();
         Messages m = plugin.messages().of(player);
-        Component link = nm.showDownloadLink() && !nm.downloadUrl().isBlank()
-                ? m.downloadLink(nm.downloadUrl()) : Component.empty();
+        Component link = nm.showDownloadLink() ? m.downloadLink() : Component.empty();
         plugin.tell(player, m.get("join.outdated", Messages.text("client", clientVersion),
                 Messages.text("server", org.chubur.mineTV.protocol.Protocol.VERSION),
                 Messages.component("download_link", link)));

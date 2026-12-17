@@ -18,16 +18,11 @@ import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.chubur.mineTV.config.Messages;
+import org.chubur.mineTV.config.PluginConfig;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class MessagesTest {
-
-    /**
-     * A valid URI whose quote would close a quoted tag argument and whose {@code <url>} looks like a
-     * placeholder: proves the address is never parsed as markup.
-     */
-    private static final String URL = "https://example.com/it's/<url>?a=1&b=2".replace("<url>", "%3Curl%3E");
 
     private static YamlConfiguration bundled(String language) throws Exception {
         try (InputStream in = MessagesTest.class.getResourceAsStream("/lang/" + language + ".yml")) {
@@ -43,42 +38,42 @@ class MessagesTest {
         }
     }
 
+    /** The message for players without the mod (and for outdated mods) links to the mod page. */
     @ParameterizedTest
     @MethodSource("org.chubur.mineTV.unit.TranslationsTest#languages")
-    void downloadLinkOpensTheRealUrl(String language) throws Exception {
+    void joinMessagesLinkToTheModPage(String language) throws Exception {
         Messages messages = Messages.of(bundled(language));
+        Component link = messages.downloadLink();
+        assertLinksToModPage(messages.get("join.no-mod", Messages.component("download_link", link)), language);
+        assertLinksToModPage(messages.get("join.outdated", Messages.text("client", 1), Messages.text("server", 2),
+                Messages.component("download_link", link)), language);
+    }
+
+    private static void assertLinksToModPage(Component message, String language) {
         // Round-trip through JSON, as the component reaches the client.
         GsonComponentSerializer gson = GsonComponentSerializer.gson();
-        Component link = gson.deserialize(gson.serialize(messages.downloadLink(URL)));
+        Component received = gson.deserialize(gson.serialize(message));
 
         List<Component> all = new ArrayList<>();
-        collect(link, all);
+        collect(received, all);
         List<Component> clickable = all.stream().filter(c -> c.clickEvent() != null).toList();
-        assertTrue(!clickable.isEmpty(), "some component carries the click");
+        assertTrue(!clickable.isEmpty(), language + ": some component carries the click");
         for (Component c : clickable) {
             ClickEvent<?> click = c.clickEvent();
             assertNotNull(click);
-            assertEquals(ClickEvent.Action.OPEN_URL, click.action());
-            assertEquals(URL, ((ClickEvent.Payload.Text) click.payload()).value());
+            assertEquals(ClickEvent.Action.OPEN_URL, click.action(), language);
+            assertEquals(PluginConfig.MOD_DOWNLOAD_URL, ((ClickEvent.Payload.Text) click.payload()).value(), language);
+            assertTrue(!PlainTextComponentSerializer.plainText().serialize(c).isBlank(), language + ": link text");
         }
-        String visible = PlainTextComponentSerializer.plainText().serialize(link);
-        assertTrue(!visible.isBlank() && !visible.contains("download_click"), visible);
+        String visible = PlainTextComponentSerializer.plainText().serialize(received);
+        assertTrue(!visible.contains("download_click") && !visible.contains("<url>")
+                && !visible.contains("<download_link>"), language + ": " + visible);
 
         HoverEvent<?> hover = all.stream().map(Component::hoverEvent).filter(h -> h != null).findFirst()
                 .orElseThrow();
         assertEquals(HoverEvent.Action.SHOW_TEXT, hover.action());
-        assertEquals(URL, PlainTextComponentSerializer.plainText().serialize((Component) hover.value()),
-                "hover shows the escaped address");
-    }
-
-    @ParameterizedTest
-    @MethodSource("org.chubur.mineTV.unit.TranslationsTest#languages")
-    void invalidUrlRendersWithoutClick(String language) throws Exception {
-        Component link = Messages.of(bundled(language)).downloadLink("https://example.com/<bad>");
-        List<Component> all = new ArrayList<>();
-        collect(link, all);
-        assertTrue(all.stream().allMatch(c -> c.clickEvent() == null));
-        assertTrue(!PlainTextComponentSerializer.plainText().serialize(link).isBlank());
+        assertEquals(PluginConfig.MOD_DOWNLOAD_URL,
+                PlainTextComponentSerializer.plainText().serialize((Component) hover.value()), language);
     }
 
     /**

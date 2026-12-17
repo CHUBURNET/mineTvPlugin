@@ -179,7 +179,7 @@ MineTV превращает плоские стены, полы и потолк�
 | `network.localAutoplayFallback` | `ALL_VIEWERS_ENDED` | `ALL_VIEWERS_ENDED`, `FIRST_VIEWER_ENDED` или `NEVER` |
 | `network.rateLimits.control` / `queueEdit` / `other` | `10` / `10` / `20` | Пакетов в секунду на игрока |
 | `nonModded.joinMessage` | `true` | Сообщение игрокам без мода |
-| `nonModded.showDownloadLink` / `downloadUrl` | `true` / `""` | Ссылка на мод (плейсхолдер `<download_link>`) |
+| `nonModded.showDownloadLink` | `true` | Ссылка на страницу мода (плейсхолдер `<download_link>`). Адрес фиксированный, https://www.curseforge.com/minecraft/mc-mods/minetv; `false` скрывает ссылку |
 | `nonModded.particles` | `true` | Контур из частиц |
 | `nonModded.particleRange` | `32` | Дальность контура |
 | `nonModded.particleIntervalTicks` | `20` | Период (тики) |
@@ -202,6 +202,9 @@ MineTV превращает плоские стены, полы и потолк�
 
 * Через `modDetectionTimeoutSeconds` секунд без рукопожатия игрок считается «без мода» и
   получает сообщение `join.no-mod` (MiniMessage, плейсхолдер `<download_link>`).
+  Ссылка всегда ведёт на страницу мода https://www.curseforge.com/minecraft/mc-mods/minetv;
+  `nonModded.showDownloadLink: false` её скрывает. Старая настройка `nonModded.downloadUrl` больше
+  не используется: при запуске плагин удаляет её из `config.yml` и один раз пишет предупреждение в лог.
 * Вокруг экранов в радиусе `particleRange` рисуется контур из частиц `DUST` — только для таких
   игроков. Игроки с несовместимой версией мода получают сообщение `join.outdated` и тоже видят контур.
 
@@ -265,5 +268,5 @@ MineTV превращает плоские стены, полы и потолк�
 * Настройки `database` применяются только после перезапуска.
 * В MySQL/MariaDB DDL-команды не транзакционны: если миграция прервётся посреди шага, его нужно
   будет откатить вручную (в SQLite шаг откатывается автоматически).
-* Для просмотра нужен клиентский мод MineTV для Fabric 26.2 (страница мода: TODO). Плагин проверен
+* Для просмотра нужен клиентский мод MineTV для Fabric 26.2 (страница мода: https://www.curseforge.com/minecraft/mc-mods/minetv). Плагин проверен
   вместе с ним: синхротест двух клиентов против Paper и игра вручную.
