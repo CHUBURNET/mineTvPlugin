@@ -39,6 +39,10 @@ public final class WandListener implements Listener {
             return;
         }
         Action action = event.getAction();
+        if (action == Action.RIGHT_CLICK_AIR) {
+            clearOnShiftClick(event);
+            return;
+        }
         if (action != Action.LEFT_CLICK_BLOCK && action != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
@@ -72,5 +76,19 @@ public final class WandListener implements Listener {
                 Messages.text("x", pos.x()), Messages.text("y", pos.y()), Messages.text("z", pos.z())));
         // One line for every player, with or without the mod (PROTOCOL.md §10.1, v2).
         player.sendActionBar(SelectionFeedback.actionBar(m, sel, packet, plugin.core().config()));
+    }
+
+    /**
+     * Shift + right click into the air clears the selection. Paper reports a right click as
+     * {@code RIGHT_CLICK_AIR} only when no block is in reach, and a right click on a block sets point 2.
+     */
+    private void clearOnShiftClick(PlayerInteractEvent event) {
+        Player player = event.getPlayer();
+        if (!player.isSneaking() || !plugin.wand().isWand(event.getItem()) || !player.hasPermission(Nodes.CREATE)) {
+            return;
+        }
+        if (plugin.clearSelection(player, Worlds.key(player.getWorld()))) {
+            player.sendActionBar(plugin.messages().of(player).get("selection.cleared"));
+        }
     }
 }

@@ -52,6 +52,15 @@ public final class Messages {
         return get(DOWNLOAD_LINK, Placeholder.styling("download_click", ClickEvent.openUrl(url)), text("url", url));
     }
 
+    /**
+     * @param errorKey a {@code minetv.error.*} key a mod reported, or {@code null}
+     * @return its {@code playback.reasons} text, or {@code playback.reasons.unknown}
+     */
+    public Component playbackError(String errorKey) {
+        String key = errorKey == null ? null : "playback.reasons." + errorKey.substring(errorKey.lastIndexOf('.') + 1);
+        return get(key != null && has(key) ? key : "playback.reasons.unknown");
+    }
+
     /** @return the raw MiniMessage string of a key, or the key itself if missing */
     public String raw(String key) {
         String value = lang.getString(key);

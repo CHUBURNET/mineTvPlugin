@@ -130,6 +130,15 @@ Fake-client harness: `src/test/.../harness/FakeClient` encodes raw C2S bytes, fe
   not on Netty, and the API offers no earlier hook. The pong is written immediately on that thread
   (no extra scheduling); the residual wait is part of the RTT and is filtered by the client's
   lowest-RTT sample rule.
+* **Language file copies** (`config.LangSync`, since 1.0.0-beta.6): on load each copy in
+  `lang/` gets missing keys, and lines equal to the snapshot `lang/.bundled/<tag>.yml` (the bundled
+  file of the last sync) get the new text; other lines are the admin's. Copies from before
+  snapshots existed are compared with `resources/lang-history/<tag>.yml`, every text released
+  through v1.0.0-beta.5, generated once from the git tags and frozen (snapshots cover later
+  versions, so it never needs regenerating).
+* **Skip notice** (since 1.0.0-beta.6): `PlaybackEngine.onError` reports accepted ERROR reports;
+  the reason key is the `[minetv.error.<x>]` prefix the mod puts in `Report.message`, translated
+  per player from `playback.reasons.<x>`. "skipped" only when another item stays in the queue.
 * **Uploads:** out of scope; `source.SourceDetector` and queue items are URL-based, an upload
   service would only have to produce a `DIRECT` URL.
 

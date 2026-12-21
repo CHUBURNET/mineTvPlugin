@@ -2,6 +2,7 @@ package org.chubur.mineTV;
 
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
@@ -26,6 +27,8 @@ import org.chubur.mineTV.net.PaperNetwork;
 import org.chubur.mineTV.permission.BukkitLimitResolver;
 import org.chubur.mineTV.permission.LuckPermsHook;
 import org.chubur.mineTV.playback.AutoplayService;
+import org.chubur.mineTV.playback.PlaybackEngine;
+import org.chubur.mineTV.protocol.data.QueueItem;
 import org.chubur.mineTV.scheduler.PaperTaskScheduler;
 import org.chubur.mineTV.scheduler.TaskScheduler;
 import org.chubur.mineTV.screen.Screen;
@@ -88,6 +91,8 @@ public final class MineTV extends JavaPlugin {
         wand = new WandService(this, core::config, () -> messages);
         ticker = new PlayerTicker(this);
         autoplay = new AutoplayService(core.engine(), core.registry(), getLogger());
+        core.engine().onError((screen, item, message, viewers, skipping) ->
+                notifyError(item, message, viewers, skipping));
         connectionListener = new ConnectionListener(this);
 
         network.register(core);
@@ -203,6 +208,45 @@ public final class MineTV extends JavaPlugin {
         } else {
             sender.sendMessage(message);
         }
+    }
+
+    /**
+     * Tells the players around a screen why its video was skipped or stopped: the error a viewer's mod
+     * reported, translated for each of them.
+     */
+    private void notifyError(QueueItem item, String message, List<UUID> viewers, boolean skipping) {
+        String title = item.title().isEmpty() ? item.url() : item.title();
+        String shown = title.length() > 64 ? title.substring(0, 61) + "..." : title;
+        String key = PlaybackEngine.reportedKey(message);
+        for (UUID uuid : viewers) {
+            Player player = getServer().getPlayer(uuid);
+            if (player == null) {
+                continue;
+            }
+            Messages m = messages.of(player);
+            tell(player, m.get(skipping ? "playback.skipped" : "playback.stopped", Messages.text("title", shown),
+                    Messages.component("reason", m.playbackError(key))));
+        }
+    }
+
+    /**
+     * Clears a player's wand selection and, for a modded player, removes the outline with an empty
+     * {@code Selection} packet.
+     *
+     * @param player player
+     * @param world  dimension key for the packet
+     * @return whether there was anything selected
+     */
+    public boolean clearSelection(Player player, String world) {
+        org.chubur.mineTV.selection.Selection previous = selections.get(player.getUniqueId());
+        boolean had = previous.pos1() != null || previous.pos2() != null;
+        selections.clear(player.getUniqueId());
+        PlayerSession session = core.sessions().get(player.getUniqueId());
+        if (session != null && session.isModded()) {
+            core.sender().send(player.getUniqueId(), new org.chubur.mineTV.protocol.packet.S2CPacket.Selection(
+                    world, null, null, false, org.chubur.mineTV.core.ReasonKeys.SEL_INCOMPLETE));
+        }
+        return had;
     }
 
     /** Tells the owner (if online) that someone else deleted their screen. */

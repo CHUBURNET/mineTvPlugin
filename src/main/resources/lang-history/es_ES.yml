@@ -1,0 +1,366 @@
+# Every text the bundled lang/es_ES.yml had in released versions (v1.0.0-beta.3, v1.0.0-beta.4, v1.0.0-beta.5).
+# Generated from the git tags; frozen. Copies older than 1.0.0-beta.6 have no snapshot in
+# lang/.bundled/, so a line equal to any of these texts counts as untouched by the admin.
+{
+ "cmd": {
+  "audio": [
+   "<prefix> <green>Modo de audio: <white><value></white>."
+  ],
+  "autoplay-off": [
+   "<prefix> <green>Autoplay desactivado."
+  ],
+  "autoplay-on": [
+   "<prefix> <green>Autoplay activado."
+  ],
+  "client-setting": [
+   "<prefix> <green>Ajuste personal <white><setting></white> = <white><value></white>."
+  ],
+  "created": [
+   "<prefix> <green>¡Pantalla <white><name></white> (<width>×<height>, hacia <facing>) creada!"
+  ],
+  "delete-confirm": [
+   "<prefix> <yellow>¿Eliminar la pantalla <white><name></white>? Escribe <click:run_command:'/minetv confirm'><white><u>/mtv confirm</u></white></click> en <seconds> s."
+  ],
+  "deleted": [
+   "<prefix> <yellow>Pantalla <white><name></white> eliminada."
+  ],
+  "fit": [
+   "<prefix> <green>Ajuste: <white><value></white>."
+  ],
+  "flipped": [
+   "<prefix> <green>Lado de la imagen: <white><facing></white>."
+  ],
+  "help": [
+   "<gradient:#00e5ff:#7c4dff><bold>MineTV</bold></gradient> <gray>comandos (/mtv = /minetv)</gray>\n<white>/mtv wand</white> <gray>- obtener la varita; clic izq./der. = punto 1/2</gray>\n<white>/mtv create [name]</white> <gray>- crear una pantalla con la selección</gray>\n<white>/mtv delete</white>, <white>/mtv confirm</white> <gray>- eliminar una pantalla</gray>\n<white>/mtv list [player]</white>, <white>/mtv info</white> <gray>- lista y detalles</gray>\n<white>/mtv url <link></white> <gray>- reemplazar la cola y reproducir</gray>\n<white>/mtv queue add|remove|move|clear|list|jump</white> <gray>- cola</gray>\n<white>/mtv play|pause|next|prev</white>, <white>/mtv seek <time></white>, <white>/mtv speed <x></white>\n<white>/mtv mode|loop|shuffle|autoplay|audio|radius|fit|rotate</white> <gray>- ajustes de pantalla</gray>\n<white>/mtv rename|flip|lock|unlock|trust|untrust</white> <gray>- gestión de pantalla</gray>\n<white>/mtv volume|quality|subtitles|audiotrack</white> <gray>- ajustes personales (requiere el mod)</gray>\n<gray>Sin <white>--screen <id|name></white> se usa la pantalla que miras.</gray>"
+  ],
+  "info": [
+   "<prefix> <aqua><bold><name></bold></aqua> <dark_gray><id></dark_gray>\n<gray>Dueño: <white><owner></white>  Mundo: <white><world></white>\n<gray>Bloques: <white><x1> <y1> <z1></white> → <white><x2> <y2> <z2></white> (<white><width>×<height></white>, hacia <white><facing></white>)\n<gray>Modo: <white><mode></white>  Repetir: <white><loop></white>  Aleatorio: <white><shuffle></white>  Autoplay: <white><autoplay></white>\n<gray>Audio: <white><audio></white>, radio <white><radius></white>  Ajuste: <white><fit></white>  Bloqueada: <white><locked></white> (de confianza: <trusted>)\n<gray>Cola: <white><queue></white>  Estado: <white><state></white> ×<speed>\n<gray>Ahora: <white><current></white> <dark_gray>[<position>]</dark_gray>"
+  ],
+  "invalid-choice": [
+   "<prefix> <red>Valor no válido <white><value></white>. Opciones: <choices>."
+  ],
+  "invalid-setting": [
+   "<prefix> <red>Valor de ajuste no válido."
+  ],
+  "invalid-time": [
+   "<prefix> <red>Tiempo no válido <white><value></white>. Ejemplos: 90, 1:30, 1:02:03, +10, -10."
+  ],
+  "jumped": [
+   "<prefix> <green>Saltado al elemento #<index>."
+  ],
+  "list-empty": [
+   "<prefix> <gray><white><player></white> no tiene pantallas."
+  ],
+  "list-entry": [
+   " <dark_gray>•</dark_gray> <aqua><name></aqua> <gray>- <owner>, <world> <x> <y> <z> [<state>]"
+  ],
+  "list-header": [
+   "<prefix> <gray>Pantallas de <white><player></white> (<count>):"
+  ],
+  "list-hover": [
+   "<gray>Clic para ver detalles"
+  ],
+  "local-applied": [
+   "<prefix> <green>Aplicado solo para ti (modo LOCAL)."
+  ],
+  "locked": [
+   "<prefix> <green>Pantalla bloqueada."
+  ],
+  "loop": [
+   "<prefix> <green>Repetir: <white><value></white>."
+  ],
+  "missing-argument": [
+   "<prefix> <red>Falta un argumento."
+  ],
+  "mod-required": [
+   "<prefix> <red>Este comando requiere el mod MineTV."
+  ],
+  "mode": [
+   "<prefix> <green>Modo: <white><value></white>."
+  ],
+  "multiple-videos": [
+   "<prefix> <red>Este enlace lleva a varios vídeos. Los comandos necesitan el enlace de un solo vídeo."
+  ],
+  "next": [
+   "<prefix> <green>Siguiente elemento."
+  ],
+  "not-looking": [
+   "<prefix> <red>Mira una pantalla (a 64 bloques como máximo) o usa <white>--screen</white>."
+  ],
+  "nothing-to-confirm": [
+   "<prefix> <red>Nada que confirmar (o ha caducado)."
+  ],
+  "paused": [
+   "<prefix> <green>En pausa."
+  ],
+  "played": [
+   "<prefix> <green>Reproduciendo."
+  ],
+  "players-only": [
+   "<prefix> <red>Solo los jugadores pueden usar este comando."
+  ],
+  "playlist-via-mod": [
+   "<prefix> <red>Las listas se importan desde el menú del mod (Mayús+clic derecho en la pantalla)."
+  ],
+  "prev": [
+   "<prefix> <green>Elemento actual reiniciado."
+  ],
+  "queue-added": [
+   "<prefix> <green>Añadido a la cola de <white><name></white>."
+  ],
+  "queue-cleared": [
+   "<prefix> <green>Cola vaciada."
+  ],
+  "queue-empty": [
+   "<prefix> <gray>La cola de <white><name></white> está vacía."
+  ],
+  "queue-entry": [
+   " <gray><index>.</gray> <white><title></white> <dark_gray>[<duration>, <source>]"
+  ],
+  "queue-entry-current": [
+   " <green>▶ <index>.</green> <white><title></white> <dark_gray>[<duration>, <source>]"
+  ],
+  "queue-header": [
+   "<prefix> <gray>Cola de <white><name></white> (<count>), clic para saltar:"
+  ],
+  "queue-moved": [
+   "<prefix> <green>Elemento #<from> movido a la posición <to>."
+  ],
+  "queue-removed": [
+   "<prefix> <green>Elemento #<index> eliminado."
+  ],
+  "radius": [
+   "<prefix> <green>Radio de audio: <white><value></white> (máximo <max>)."
+  ],
+  "reloaded": [
+   "<prefix> <green>Configuración e idioma recargados."
+  ],
+  "renamed": [
+   "<prefix> <green>Pantalla renombrada a <white><name></white>."
+  ],
+  "rotated": [
+   "<prefix> <green>Imagen de <white><name></white> girada a <white><degrees>°</white>."
+  ],
+  "screen-not-found": [
+   "<prefix> <red>Pantalla <white><screen></white> no encontrada."
+  ],
+  "seeked": [
+   "<prefix> <green>Saltado a <white><time></white>."
+  ],
+  "shuffle-off": [
+   "<prefix> <green>Aleatorio desactivado."
+  ],
+  "shuffle-on": [
+   "<prefix> <green>Aleatorio activado."
+  ],
+  "specify-screen": [
+   "<prefix> <red>Indica una pantalla: <white>--screen <id|name></white>."
+  ],
+  "speed": [
+   "<prefix> <green>Velocidad: <white>×<speed></white>."
+  ],
+  "trusted": [
+   "<prefix> <green><white><player></white> ahora puede controlar <white><name></white>."
+  ],
+  "unknown-player": [
+   "<prefix> <red>Jugador <white><player></white> no encontrado."
+  ],
+  "unlocked": [
+   "<prefix> <green>Pantalla desbloqueada."
+  ],
+  "untrusted": [
+   "<prefix> <green><white><player></white> ya no es de confianza en <white><name></white>."
+  ],
+  "url-set": [
+   "<prefix> <green>Cola de <white><name></white> reemplazada, reproducción iniciada."
+  ],
+  "wand-given": [
+   "<prefix> <green>Varita entregada. Clic izquierdo: punto 1, clic derecho: punto 2."
+  ]
+ },
+ "join": {
+  "download-link": [
+   "<download_click><hover:show_text:'<gray><url>'><aqua><u>Descargar el mod</u></aqua></hover></download_click>"
+  ],
+  "no-mod": [
+   "<prefix> <yellow>Este servidor tiene pantallas de vídeo MineTV. Instala el mod MineTV para verlas.</yellow> <download_link>"
+  ],
+  "outdated": [
+   "<prefix> <red>Tu mod MineTV es incompatible (protocolo cliente <client>, servidor <server>). Actualízalo.</red> <download_link>"
+  ]
+ },
+ "prefix": [
+  "<dark_gray>[<gradient:#00e5ff:#7c4dff>MineTV</gradient>]</dark_gray>"
+ ],
+ "protect": {
+  "deleted": [
+   "<prefix> <yellow>Pantalla <white><name></white> eliminada."
+  ],
+  "deleted-by": [
+   "<prefix> <yellow>Tu pantalla <white><name></white> fue eliminada por <white><player></white>."
+  ],
+  "denied": [
+   "<red>Este bloque forma parte de una pantalla MineTV y está protegido."
+  ]
+ },
+ "reasons": {
+  "denied": {
+   "broadcast": [
+    "<prefix> <red>Pausa, salto y velocidad no están disponibles en modo BROADCAST."
+   ],
+   "invalid_index": [
+    "<prefix> <red>No hay ningún elemento con ese número."
+   ],
+   "invalid_name": [
+    "<prefix> <red>Nombre no válido (1-64 caracteres)."
+   ],
+   "invalid_url": [
+    "<prefix> <red>Enlace no válido: se requiere una URL http(s) de hasta 2048 caracteres."
+   ],
+   "invalid_value": [
+    "<prefix> <red>Valor fuera de rango."
+   ],
+   "live": [
+    "<prefix> <red>Pausa, salto y velocidad no están disponibles en directos."
+   ],
+   "local_mode": [
+    "<prefix> <red>Esta pantalla está en modo LOCAL: cada uno controla su reproducción en el menú del mod."
+   ],
+   "locked": [
+    "<prefix> <red>El dueño bloqueó esta pantalla."
+   ],
+   "name_taken": [
+    "<prefix> <red>Ya existe una pantalla con ese nombre."
+   ],
+   "no_permission": [
+    "<prefix> <red>No tienes permiso."
+   ],
+   "not_ready": [
+    "<prefix> <red>MineTV aún se está cargando, inténtalo en unos segundos."
+   ],
+   "nothing_playing": [
+    "<prefix> <red>No se reproduce nada."
+   ],
+   "queue_empty": [
+    "<prefix> <red>La cola está vacía."
+   ],
+   "queue_full": [
+    "<prefix> <red>La cola está llena (máximo <max>)."
+   ],
+   "rate_limited": [
+    "<prefix> <red>Demasiadas acciones, más despacio."
+   ],
+   "source_not_allowed": [
+    "<prefix> <red>No puedes añadir enlaces de esta fuente."
+   ],
+   "too_far": [
+    "<prefix> <red>Estás demasiado lejos de la pantalla."
+   ],
+   "unknown_item": [
+    "<prefix> <red>Ese elemento ya no está en la cola."
+   ],
+   "unknown_screen": [
+    "<prefix> <red>Pantalla no encontrada."
+   ]
+  },
+  "selection": {
+   "different_worlds": [
+    "<prefix> <red>Los dos puntos están en mundos distintos."
+   ],
+   "incomplete": [
+    "<prefix> <red>Primero selecciona dos puntos con la varita (<white>/mtv wand</white>)."
+   ],
+   "limit_reached": [
+    "<prefix> <red>Alcanzaste tu límite de pantallas (<limit>)."
+   ],
+   "not_flat": [
+    "<prefix> <red>Una pantalla debe tener exactamente un bloque de grosor."
+   ],
+   "not_loaded": [
+    "<prefix> <red>La zona de la pantalla no está cargada - acércate."
+   ],
+   "overlap": [
+    "<prefix> <red>La selección se solapa con otra pantalla."
+   ],
+   "too_large": [
+    "<prefix> <red>La pantalla es demasiado grande (máximo <max_width>×<max_height>)."
+   ],
+   "wrong_block": [
+    "<prefix> <red>El bloque <white><x>, <y>, <z></white> (<block>) no es material de pantalla."
+   ]
+  },
+  "unknown": [
+   "<prefix> <red>Acción denegada."
+  ]
+ },
+ "selection": {
+  "pos1": [
+   "<prefix> <gray>Punto 1: <white><x>, <y>, <z>"
+  ],
+  "pos2": [
+   "<prefix> <gray>Punto 2: <white><x>, <y>, <z>"
+  ],
+  "ready": [
+   "<green>Selección <white><width>×<height></white> lista - escribe <white>/mtv create [name]"
+  ]
+ },
+ "values": {
+  "disabled": [
+   "no"
+  ],
+  "enabled": [
+   "sí"
+  ],
+  "facing": {
+   "down": [
+    "abajo"
+   ],
+   "east": [
+    "este"
+   ],
+   "north": [
+    "norte"
+   ],
+   "south": [
+    "sur"
+   ],
+   "up": [
+    "arriba"
+   ],
+   "west": [
+    "oeste"
+   ]
+  },
+  "live": [
+   "directo"
+  ],
+  "state": {
+   "error": [
+    "error"
+   ],
+   "idle": [
+    "inactiva"
+   ],
+   "paused": [
+    "en pausa"
+   ],
+   "playing": [
+    "reproduciendo"
+   ],
+   "waiting_next": [
+    "esperando el siguiente"
+   ]
+  }
+ },
+ "wand": {
+  "lore1": [
+   "<gray>Clic izquierdo en un bloque: punto 1"
+  ],
+  "lore2": [
+   "<gray>Clic derecho en un bloque: punto 2, luego <white>/mtv create"
+  ],
+  "name": [
+   "<gradient:#00e5ff:#7c4dff><bold>Varita MineTV</bold></gradient>"
+  ]
+ }
+}

@@ -5,11 +5,13 @@ wand:
   name: "<gradient:#00e5ff:#7c4dff><bold>MineTV-Stab</bold></gradient>"
   lore1: "<gray>Linksklick auf Block: Punkt 1"
   lore2: "<gray>Rechtsklick auf Block: Punkt 2, dann <white>/mtv create"
+  lore3: "<gray>Shift+Rechtsklick in die Luft: aufheben"
 
 selection:
   pos1: "<prefix> <gray>Punkt 1: <white><x>, <y>, <z>"
   pos2: "<prefix> <gray>Punkt 2: <white><x>, <y>, <z>"
   ready: "<green>Auswahl <white><width>×<height></white> fertig - tippe <white>/mtv create [name]"
+  cleared: "<prefix> <gray>Auswahl aufgehoben."
 
 protect:
   denied: "<red>Dieser Block gehört zu einem MineTV-Bildschirm und ist geschützt."
@@ -56,7 +58,7 @@ reasons:
 cmd:
   help: |-
     <gradient:#00e5ff:#7c4dff><bold>MineTV</bold></gradient> <gray>Befehle (/mtv = /minetv)</gray>
-    <white>/mtv wand</white> <gray>- Stab holen; Links-/Rechtsklick = Punkt 1/2</gray>
+    <white>/mtv wand [clear]</white> <gray>- Stab holen; Links-/Rechtsklick = Punkt 1/2</gray>
     <white>/mtv create [name]</white> <gray>- Bildschirm aus der Auswahl erstellen</gray>
     <white>/mtv delete</white>, <white>/mtv confirm</white> <gray>- Bildschirm löschen</gray>
     <white>/mtv list [player]</white>, <white>/mtv info</white> <gray>- Liste und Details</gray>
@@ -131,6 +133,23 @@ cmd:
   specify-screen: "<prefix> <red>Gib einen Bildschirm an: <white>--screen <id|name></white>."
   not-looking: "<prefix> <red>Schau auf einen Bildschirm (bis 64 Blöcke) oder nutze <white>--screen</white>."
   reloaded: "<prefix> <green>Konfiguration und Sprache neu geladen."
+
+playback:
+  skipped: "<prefix> <yellow>„<white><title></white>“ übersprungen: <reason>"
+  stopped: "<prefix> <yellow>„<white><title></white>“ konnte nicht abgespielt werden: <reason>"
+  reasons:
+    resolve_failed: "Dieses Video konnte nicht geladen werden"
+    age_restricted: "Dieses Video ist altersbeschränkt (18+) und kann ohne Anmeldung nicht abgespielt werden"
+    private: "Dieses Video ist privat"
+    region_blocked: "Dieses Video ist in deinem Land nicht verfügbar"
+    members_only: "Dieses Video ist nur für Kanalmitglieder"
+    unavailable: "Dieses Video ist nicht verfügbar"
+    not_live: "Dieser Kanal ist gerade nicht live"
+    bot_check: "Die Seite verlangt eine Bestätigung, dass du kein Bot bist; versuche es später erneut"
+    nothing_playable: "Kein abspielbarer Stream gefunden"
+    subscribers_only: "Dieser Stream ist nur für Abonnenten des Kanals"
+    unsupported_codec: "Der Stream nutzt einen Videocodec, den MineTV nicht dekodieren kann"
+    unknown: "Wiedergabefehler"
 
 values:
   enabled: "an"

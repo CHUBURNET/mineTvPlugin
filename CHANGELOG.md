@@ -9,6 +9,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.0-beta.6] - 2026-12-21
+
+Compatibility: network protocol v2; requires the MineTV mod **1.0.0-beta.2 or newer**.
+
+### Added
+- `/mtv wand clear` (alias `/mtv deselect`) and Shift + right-click into the air with the wand
+  clear the selection; the mod's outline disappears too. The wand has a third tooltip line about
+  it. New language keys `selection.cleared` and `wand.lore3`.
+- When a video fails and the screen skips it, everyone watching the screen gets a chat line
+  "“title” skipped: reason"; when nothing else will play, "“title” could not be played: reason".
+  The reason (private video, age restriction, region block, channel not live...) is the one the
+  viewer's mod reported, in each player's own language. New language keys `playback.*`.
+
+### Changed
+- **Language files:** the copies in `plugins/MineTV/lang/` no longer freeze the texts. On every
+  start and `/mtv reload`, each copy gets the keys it is missing, and every line you did not edit
+  gets the new bundled text; lines you edited are kept. One log line tells how many keys were
+  added or updated. The plugin keeps the bundled texts the copies were synced from in
+  `lang/.bundled/`.
+- `/mtv help` lists `/mtv wand [clear]`.
+
 ## [1.0.0-beta.5] - 2026-12-21
 
 Compatibility: network protocol v2; requires the MineTV mod **1.0.0-beta.2 or newer**.
@@ -125,7 +146,8 @@ First public beta. Compatibility: network protocol v1; requires the MineTV mod
 - Paper, Purpur and Folia support for Minecraft 26.2, Java 25.
 - Languages: Russian (default) and English.
 
-[Unreleased]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.5...HEAD
+[Unreleased]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.6...HEAD
+[1.0.0-beta.6]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.5...v1.0.0-beta.6
 [1.0.0-beta.5]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.4...v1.0.0-beta.5
 [1.0.0-beta.4]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.3...v1.0.0-beta.4
 [1.0.0-beta.3]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.2...v1.0.0-beta.3

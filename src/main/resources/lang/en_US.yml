@@ -5,11 +5,13 @@ wand:
   name: "<gradient:#00e5ff:#7c4dff><bold>MineTV wand</bold></gradient>"
   lore1: "<gray>Left-click a block: point 1"
   lore2: "<gray>Right-click a block: point 2, then <white>/mtv create"
+  lore3: "<gray>Shift + right-click the air: clear"
 
 selection:
   pos1: "<prefix> <gray>Point 1: <white><x>, <y>, <z>"
   pos2: "<prefix> <gray>Point 2: <white><x>, <y>, <z>"
   ready: "<green>Selection <white><width>×<height></white> is ready - type <white>/mtv create [name]"
+  cleared: "<prefix> <gray>Selection cleared."
 
 protect:
   denied: "<red>This block is part of a MineTV screen and is protected."
@@ -56,7 +58,7 @@ reasons:
 cmd:
   help: |-
     <gradient:#00e5ff:#7c4dff><bold>MineTV</bold></gradient> <gray>commands (/mtv = /minetv)</gray>
-    <white>/mtv wand</white> <gray>- get the wand; left/right click = point 1/2</gray>
+    <white>/mtv wand [clear]</white> <gray>- get the wand; left/right click = point 1/2</gray>
     <white>/mtv create [name]</white> <gray>- create a screen from the selection</gray>
     <white>/mtv delete</white>, <white>/mtv confirm</white> <gray>- delete a screen</gray>
     <white>/mtv list [player]</white>, <white>/mtv info</white> <gray>- list and details</gray>
@@ -131,6 +133,23 @@ cmd:
   specify-screen: "<prefix> <red>Specify a screen: <white>--screen <id|name></white>."
   not-looking: "<prefix> <red>Look at a screen (within 64 blocks) or use <white>--screen</white>."
   reloaded: "<prefix> <green>Configuration and language reloaded."
+
+playback:
+  skipped: "<prefix> <yellow>“<white><title></white>” skipped: <reason>"
+  stopped: "<prefix> <yellow>“<white><title></white>” could not be played: <reason>"
+  reasons:
+    resolve_failed: "Could not load this video"
+    age_restricted: "This video is age-restricted (18+) and cannot be played without signing in"
+    private: "This video is private"
+    region_blocked: "This video is not available in your country"
+    members_only: "This video is for channel members only"
+    unavailable: "This video is unavailable"
+    not_live: "This channel is not live right now"
+    bot_check: "The site asked to confirm you are not a bot; try again later"
+    nothing_playable: "No playable stream found"
+    subscribers_only: "This stream is for channel subscribers only"
+    unsupported_codec: "The stream uses a video codec MineTV cannot decode"
+    unknown: "Playback error"
 
 values:
   enabled: "on"

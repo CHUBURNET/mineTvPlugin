@@ -5,11 +5,13 @@ wand:
   name: "<gradient:#00e5ff:#7c4dff><bold>Varinha MineTV</bold></gradient>"
   lore1: "<gray>Clique esquerdo num bloco: ponto 1"
   lore2: "<gray>Clique direito num bloco: ponto 2, depois <white>/mtv create"
+  lore3: "<gray>Shift+clique direito no ar: limpar"
 
 selection:
   pos1: "<prefix> <gray>Ponto 1: <white><x>, <y>, <z>"
   pos2: "<prefix> <gray>Ponto 2: <white><x>, <y>, <z>"
   ready: "<green>Seleção <white><width>×<height></white> pronta - digite <white>/mtv create [name]"
+  cleared: "<prefix> <gray>Seleção limpa."
 
 protect:
   denied: "<red>Este bloco faz parte de uma tela MineTV e está protegido."
@@ -56,7 +58,7 @@ reasons:
 cmd:
   help: |-
     <gradient:#00e5ff:#7c4dff><bold>MineTV</bold></gradient> <gray>comandos (/mtv = /minetv)</gray>
-    <white>/mtv wand</white> <gray>- pegar a varinha; clique esq./dir. = ponto 1/2</gray>
+    <white>/mtv wand [clear]</white> <gray>- pegar a varinha; clique esq./dir. = ponto 1/2</gray>
     <white>/mtv create [name]</white> <gray>- criar uma tela a partir da seleção</gray>
     <white>/mtv delete</white>, <white>/mtv confirm</white> <gray>- excluir uma tela</gray>
     <white>/mtv list [player]</white>, <white>/mtv info</white> <gray>- lista e detalhes</gray>
@@ -131,6 +133,23 @@ cmd:
   specify-screen: "<prefix> <red>Indique uma tela: <white>--screen <id|name></white>."
   not-looking: "<prefix> <red>Olhe para uma tela (até 64 blocos) ou use <white>--screen</white>."
   reloaded: "<prefix> <green>Configuração e idioma recarregados."
+
+playback:
+  skipped: "<prefix> <yellow>“<white><title></white>” pulado: <reason>"
+  stopped: "<prefix> <yellow>“<white><title></white>” não pôde ser reproduzido: <reason>"
+  reasons:
+    resolve_failed: "Não foi possível carregar este vídeo"
+    age_restricted: "Este vídeo tem restrição de idade (18+) e não pode ser reproduzido sem login"
+    private: "Este vídeo é privado"
+    region_blocked: "Este vídeo não está disponível no seu país"
+    members_only: "Este vídeo é só para membros do canal"
+    unavailable: "Este vídeo está indisponível"
+    not_live: "Este canal não está ao vivo agora"
+    bot_check: "O site pediu para confirmar que você não é um robô; tente mais tarde"
+    nothing_playable: "Nenhum fluxo reproduzível encontrado"
+    subscribers_only: "Esta transmissão é só para inscritos do canal"
+    unsupported_codec: "O fluxo usa um codec de vídeo que o MineTV não consegue decodificar"
+    unknown: "Erro de reprodução"
 
 values:
   enabled: "sim"

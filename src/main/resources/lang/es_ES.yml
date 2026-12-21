@@ -5,11 +5,13 @@ wand:
   name: "<gradient:#00e5ff:#7c4dff><bold>Varita MineTV</bold></gradient>"
   lore1: "<gray>Clic izquierdo en un bloque: punto 1"
   lore2: "<gray>Clic derecho en un bloque: punto 2, luego <white>/mtv create"
+  lore3: "<gray>Mayús+clic derecho al aire: borrar"
 
 selection:
   pos1: "<prefix> <gray>Punto 1: <white><x>, <y>, <z>"
   pos2: "<prefix> <gray>Punto 2: <white><x>, <y>, <z>"
   ready: "<green>Selección <white><width>×<height></white> lista - escribe <white>/mtv create [name]"
+  cleared: "<prefix> <gray>Selección borrada."
 
 protect:
   denied: "<red>Este bloque forma parte de una pantalla MineTV y está protegido."
@@ -56,7 +58,7 @@ reasons:
 cmd:
   help: |-
     <gradient:#00e5ff:#7c4dff><bold>MineTV</bold></gradient> <gray>comandos (/mtv = /minetv)</gray>
-    <white>/mtv wand</white> <gray>- obtener la varita; clic izq./der. = punto 1/2</gray>
+    <white>/mtv wand [clear]</white> <gray>- obtener la varita; clic izq./der. = punto 1/2</gray>
     <white>/mtv create [name]</white> <gray>- crear una pantalla con la selección</gray>
     <white>/mtv delete</white>, <white>/mtv confirm</white> <gray>- eliminar una pantalla</gray>
     <white>/mtv list [player]</white>, <white>/mtv info</white> <gray>- lista y detalles</gray>
@@ -131,6 +133,23 @@ cmd:
   specify-screen: "<prefix> <red>Indica una pantalla: <white>--screen <id|name></white>."
   not-looking: "<prefix> <red>Mira una pantalla (a 64 bloques como máximo) o usa <white>--screen</white>."
   reloaded: "<prefix> <green>Configuración e idioma recargados."
+
+playback:
+  skipped: "<prefix> <yellow>«<white><title></white>» omitido: <reason>"
+  stopped: "<prefix> <yellow>«<white><title></white>» no se pudo reproducir: <reason>"
+  reasons:
+    resolve_failed: "No se pudo cargar este vídeo"
+    age_restricted: "Este vídeo tiene restricción de edad (18+) y no se puede reproducir sin iniciar sesión"
+    private: "Este vídeo es privado"
+    region_blocked: "Este vídeo no está disponible en tu país"
+    members_only: "Este vídeo es solo para miembros del canal"
+    unavailable: "Este vídeo no está disponible"
+    not_live: "Este canal no está en directo ahora"
+    bot_check: "El sitio pidió confirmar que no eres un bot; inténtalo más tarde"
+    nothing_playable: "No se encontró ningún flujo reproducible"
+    subscribers_only: "Esta emisión es solo para suscriptores del canal"
+    unsupported_codec: "El flujo usa un códec de vídeo que MineTV no puede decodificar"
+    unknown: "Error de reproducción"
 
 values:
   enabled: "sí"

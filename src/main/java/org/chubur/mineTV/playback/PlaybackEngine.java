@@ -58,6 +58,27 @@ public final class PlaybackEngine {
         }
     }
 
+    /**
+     * Told when an accepted ERROR report turns a screen to {@code ERROR}. Called without the screen lock.
+     */
+    @FunctionalInterface
+    public interface ErrorListener {
+        /**
+         * @param screen   screen
+         * @param item     the item that failed
+         * @param message  the reported message ({@code "[minetv.error.*] detail"} from the mod)
+         * @param viewers  players tracking the screen
+         * @param skipping {@code true} when another item will play, {@code false} when nothing else will
+         *                 (the screen stops in {@code ERROR}, or the queue ends)
+         */
+        void failed(Screen screen, QueueItem item, String message, List<UUID> viewers, boolean skipping);
+    }
+
+    /** The mod puts the key of its error text in front of the detail: {@code "[minetv.error.private] ..."}. */
+    private static final java.util.regex.Pattern REPORTED_KEY =
+            java.util.regex.Pattern.compile("^\\[(minetv\\.error\\.[a-z0-9_]+)]");
+
+    private volatile ErrorListener errorListener = (screen, item, message, viewers, skipping) -> { };
     private final Supplier<PluginConfig> config;
     private final PermissionService permissions;
     private final Broadcaster broadcaster;
@@ -738,6 +759,9 @@ public final class PlaybackEngine {
     public void reportError(UUID viewer, String viewerName, Screen s, UUID itemId, String message) {
         long now = clock.getAsLong();
         boolean changed = false;
+        QueueItem failed = null;
+        boolean skipping = false;
+        List<UUID> notify = List.of();
         synchronized (s) {
             if (!itemId.equals(s.currentItem()) || s.pendingSkipAt() != 0 || s.state() == PlayState.ERROR) {
                 return;
@@ -752,15 +776,39 @@ public final class PlaybackEngine {
                         + (item == null ? itemId : item.url()) + " reported by " + viewerName + ": " + message
                         + (skipLandsOnSameItemLocked(s) ? " - stopping (nothing else to play)" : " - skipping in 3 s"));
                 s.reanchor(now, PlayState.ERROR, s.positionAt(now), s.speed());
-                if (!skipLandsOnSameItemLocked(s)) {
+                boolean skip = !skipLandsOnSameItemLocked(s);
+                if (skip) {
                     s.pendingSkip(now + ERROR_SKIP_DELAY_MS, itemId);
                 }
+                // Something else plays only if another item stays in the queue; skipping the last
+                // item with LoopMode.NONE just ends the queue.
+                skipping = skip && s.queueUnsafe().size() > 1;
+                failed = item;
+                notify = viewers;
                 changed = true;
             }
         }
         if (changed) {
             playbackChanged(s);
         }
+        if (failed != null) {
+            errorListener.failed(s, failed, message, notify, skipping);
+        }
+    }
+
+    /** @param listener receives accepted playback errors (replaces the previous one) */
+    public void onError(ErrorListener listener) {
+        this.errorListener = listener;
+    }
+
+    /**
+     * @param message an ERROR report's message
+     * @return the {@code minetv.error.*} key the mod puts in front of it ({@code "[minetv.error.private] ..."}),
+     *         or {@code null} when there is none
+     */
+    public static String reportedKey(String message) {
+        java.util.regex.Matcher m = REPORTED_KEY.matcher(message == null ? "" : message);
+        return m.find() ? m.group(1) : null;
     }
 
     /**

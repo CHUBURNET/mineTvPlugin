@@ -39,7 +39,7 @@ public final class WandService {
         ItemStack item = ItemStack.of(config.get().wandMaterial());
         ItemMeta meta = item.getItemMeta();
         meta.displayName(m.get("wand.name"));
-        meta.lore(java.util.List.of(m.get("wand.lore1"), m.get("wand.lore2")));
+        meta.lore(java.util.List.of(m.get("wand.lore1"), m.get("wand.lore2"), m.get("wand.lore3")));
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
         return item;

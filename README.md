@@ -57,6 +57,9 @@ item from the beginning.
 
 A playback error from the owner (or from most viewers) puts the screen into `ERROR`. After 3 s it
 moves to the next item. If the next item would be the same one, the screen stays in `ERROR`.
+Everyone watching the screen gets a chat line in their own language: "“title” skipped: reason",
+or "“title” could not be played: reason" when nothing else will play. The reason comes from the
+mod's error report (private video, age restriction, region block, channel not live...).
 
 After a server restart:
 * `SHARED` screens are paused at the saved position.
@@ -77,6 +80,7 @@ commands start at **1**.
 | Command | Description | Permission |
 |---|---|---|
 | `/mtv wand` | Get the selection wand | `minetv.create` |
+| `/mtv wand clear` / `/mtv deselect` | Clear the selection (also: Shift + right-click into the air with the wand; `/mtv create` clears it too) | `minetv.create` |
 | `/mtv create [name]` | Create a screen from the selection | `minetv.create` |
 | `/mtv delete` → `/mtv confirm` | Delete a screen (confirm within 15 s) | owner / `minetv.admin` |
 | `/mtv list [player]` | List screens (click for details) | `minetv.use` |
@@ -251,6 +255,11 @@ Bundled languages (`lang/*.yml`, MiniMessage format):
 | Japanese | `ja_JP` |
 
 A key missing from a file is taken from the bundled file of the same language, then from English.
+The copies in `plugins/MineTV/lang/` follow plugin updates: on every start and `/mtv reload`, a
+copy gets the keys it is missing, and every line you did not edit gets the new bundled text. Lines
+you edited are never touched. The log says how many keys were added or updated. To make this work,
+the plugin keeps the bundled texts the copies were last synced from in `lang/.bundled/`; leave
+that folder alone.
 To add a language of your own, drop a file into `lang/` (for example `lang/ko_KR.yml`). Command
 and permission names (`/mtv`, `minetv.*`) are never translated.
 

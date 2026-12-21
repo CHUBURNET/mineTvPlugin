@@ -5,6 +5,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -122,11 +125,7 @@ public final class Translations {
      */
     public static Translations load(Plugin plugin, String defaultLanguage, Logger logger) {
         File dir = new File(plugin.getDataFolder(), "lang");
-        for (String tag : BUNDLED) {
-            if (!new File(dir, tag + ".yml").exists()) {
-                plugin.saveResource("lang/" + tag + ".yml", false);
-            }
-        }
+        syncCopies(dir.toPath(), plugin::getResource, logger);
         Map<String, YamlConfiguration> files = new LinkedHashMap<>();
         File[] found = dir.listFiles((d, name) -> name.endsWith(".yml"));
         if (found != null) {
@@ -137,6 +136,75 @@ public final class Translations {
             }
         }
         return of(files, tag -> bundled(plugin::getResource, tag), defaultLanguage, logger);
+    }
+
+    /**
+     * Brings the server's copies of the bundled languages up to date ({@link LangSync}): a missing copy
+     * is written from the jar, an existing one gets the keys it lacks and the new texts of the lines
+     * the administrator did not edit. Afterwards each bundled file is kept as the snapshot
+     * {@code .bundled/<tag>.yml} that the next version compares against. One log line reports the
+     * counts when anything changed.
+     *
+     * @param dir       the {@code lang} folder
+     * @param resources resource lookup ({@code Plugin::getResource} or a class loader)
+     * @param logger    logger
+     * @return the total counts
+     */
+    public static LangSync.Result syncCopies(Path dir, Function<String, InputStream> resources, Logger logger) {
+        int added = 0;
+        int updated = 0;
+        List<String> changedFiles = new ArrayList<>();
+        Path snapshots = dir.resolve(".bundled");
+        for (String tag : BUNDLED) {
+            byte[] bundledBytes = read(resources, "lang/" + tag + ".yml");
+            if (bundledBytes == null) {
+                continue;
+            }
+            Path copyFile = dir.resolve(tag + ".yml");
+            Path snapshotFile = snapshots.resolve(tag + ".yml");
+            try {
+                Files.createDirectories(snapshots);
+                if (!Files.exists(copyFile)) {
+                    Files.write(copyFile, bundledBytes);
+                } else {
+                    YamlConfiguration copy = YamlConfiguration.loadConfiguration(copyFile.toFile());
+                    YamlConfiguration snapshot = Files.exists(snapshotFile)
+                            ? YamlConfiguration.loadConfiguration(snapshotFile.toFile()) : null;
+                    byte[] history = snapshot == null ? read(resources, "lang-history/" + tag + ".yml") : null;
+                    LangSync.Result r = LangSync.sync(copy, parse(bundledBytes), snapshot,
+                            history == null ? null : parse(history));
+                    if (r.changed()) {
+                        Files.writeString(copyFile, copy.saveToString(), StandardCharsets.UTF_8);
+                        added += r.added();
+                        updated += r.updated();
+                        changedFiles.add(tag + ".yml");
+                    }
+                }
+                Files.write(snapshotFile, bundledBytes);
+            } catch (IOException e) {
+                if (logger != null) {
+                    logger.warning("lang/" + tag + ".yml could not be updated: " + e.getMessage());
+                }
+            }
+        }
+        if (logger != null && !changedFiles.isEmpty()) {
+            logger.info("Language files updated: " + added + " key(s) added, " + updated + " text(s) updated in "
+                    + String.join(", ", changedFiles) + "; lines you edited were kept.");
+        }
+        return new LangSync.Result(added, updated);
+    }
+
+    private static byte[] read(Function<String, InputStream> resources, String name) {
+        try (InputStream in = resources.apply(name)) {
+            return in == null ? null : in.readAllBytes();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static YamlConfiguration parse(byte[] bytes) {
+        return YamlConfiguration.loadConfiguration(new InputStreamReader(
+                new java.io.ByteArrayInputStream(bytes), StandardCharsets.UTF_8));
     }
 
     /**

@@ -105,7 +105,9 @@ public final class MineTVCommand {
                 .executes(this::help);
         root.then(Commands.literal("help").executes(this::help));
 
-        root.then(Commands.literal("wand").requires(perm(Nodes.CREATE)).executes(this::wand));
+        root.then(Commands.literal("wand").requires(perm(Nodes.CREATE)).executes(this::wand)
+                .then(Commands.literal("clear").executes(this::wandClear)));
+        root.then(Commands.literal("deselect").requires(perm(Nodes.CREATE)).executes(this::wandClear));
         root.then(Commands.literal("create").requires(perm(Nodes.CREATE))
                 .executes(ctx -> create(ctx, null))
                 .then(Commands.argument("name", StringArgumentType.greedyString())
@@ -508,6 +510,17 @@ public final class MineTVCommand {
         return Command.SINGLE_SUCCESS;
     }
 
+    /** {@code /mtv wand clear} and {@code /mtv deselect}: forget the selection. */
+    private int wandClear(CommandContext<CommandSourceStack> ctx) {
+        if (!(ctx.getSource().getSender() instanceof Player player)) {
+            ctx.getSource().getSender().sendMessage(msg(ctx.getSource().getSender()).get("cmd.players-only"));
+            return 0;
+        }
+        plugin.clearSelection(player, Worlds.key(player.getWorld()));
+        player.sendMessage(msg(player).get("selection.cleared"));
+        return Command.SINGLE_SUCCESS;
+    }
+
     private int create(CommandContext<CommandSourceStack> ctx, String name) {
         if (!(ctx.getSource().getSender() instanceof Player player)) {
             ctx.getSource().getSender().sendMessage(msg(ctx.getSource().getSender()).get("cmd.players-only"));
@@ -586,7 +599,6 @@ public final class MineTVCommand {
             return;
         }
         Screen screen = result.screen();
-        plugin.selections().clear(player.getUniqueId());
         int[] size = FacingResolver.pictureSize(box, facing);
         plugin.getLogger().info(player.getName() + " created screen " + screen.name() + " (" + screen.id() + ") "
                 + size[0] + "x" + size[1] + " in " + screen.world());
@@ -594,11 +606,7 @@ public final class MineTVCommand {
             player.sendMessage(msg(player).get("cmd.created", Messages.text("name", screen.name()),
                     Messages.text("width", size[0]), Messages.text("height", size[1]),
                     Messages.text("facing", value(player, "facing", facing))));
-            PlayerSession session = core().sessions().get(player.getUniqueId());
-            if (session != null && session.isModded()) {
-                core().sender().send(player.getUniqueId(), new S2CPacket.Selection(Worlds.key(world), null, null,
-                        false, ReasonKeys.SEL_INCOMPLETE));
-            }
+            plugin.clearSelection(player, Worlds.key(world));
         }, null);
     }
 

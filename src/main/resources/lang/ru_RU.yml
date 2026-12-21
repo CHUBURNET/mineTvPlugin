@@ -5,11 +5,13 @@ wand:
   name: "<gradient:#00e5ff:#7c4dff><bold>Жезл MineTV</bold></gradient>"
   lore1: "<gray>ЛКМ по блоку — точка 1"
   lore2: "<gray>ПКМ по блоку — точка 2, затем <white>/mtv create"
+  lore3: "<gray>Shift+ПКМ в воздух — сбросить"
 
 selection:
   pos1: "<prefix> <gray>Точка 1: <white><x>, <y>, <z>"
   pos2: "<prefix> <gray>Точка 2: <white><x>, <y>, <z>"
   ready: "<green>Выделение <white><width>×<height></white> готово — введите <white>/mtv create [название]"
+  cleared: "<prefix> <gray>Выделение сброшено."
 
 protect:
   denied: "<red>Этот блок — часть экрана MineTV и защищён."
@@ -56,7 +58,7 @@ reasons:
 cmd:
   help: |-
     <gradient:#00e5ff:#7c4dff><bold>MineTV</bold></gradient> <gray>— команды (/mtv = /minetv)</gray>
-    <white>/mtv wand</white> <gray>— получить жезл; ЛКМ/ПКМ — точки 1/2</gray>
+    <white>/mtv wand [clear]</white> <gray>— получить жезл; ЛКМ/ПКМ — точки 1/2</gray>
     <white>/mtv create [название]</white> <gray>— создать экран из выделения</gray>
     <white>/mtv delete</white>, <white>/mtv confirm</white> <gray>— удалить экран</gray>
     <white>/mtv list [игрок]</white>, <white>/mtv info</white> <gray>— список и сведения</gray>
@@ -131,6 +133,23 @@ cmd:
   specify-screen: "<prefix> <red>Укажите экран: <white>--screen <id|name></white>."
   not-looking: "<prefix> <red>Посмотрите на экран (до 64 блоков) или укажите <white>--screen</white>."
   reloaded: "<prefix> <green>Конфигурация и язык перезагружены."
+
+playback:
+  skipped: "<prefix> <yellow>„<white><title></white>“ пропущено: <reason>"
+  stopped: "<prefix> <yellow>„<white><title></white>“ не удалось воспроизвести: <reason>"
+  reasons:
+    resolve_failed: "Не удалось загрузить видео"
+    age_restricted: "Видео с возрастным ограничением (18+): без входа в аккаунт его не показать"
+    private: "Это видео закрыто (приватное)"
+    region_blocked: "Видео недоступно в вашей стране"
+    members_only: "Видео только для спонсоров канала"
+    unavailable: "Видео недоступно"
+    not_live: "Канал сейчас не в эфире"
+    bot_check: "Сайт требует подтвердить, что вы не бот; попробуйте позже"
+    nothing_playable: "Не найдено ни одного воспроизводимого потока"
+    subscribers_only: "Эта трансляция только для подписчиков канала"
+    unsupported_codec: "Видео в кодеке, который MineTV не умеет декодировать"
+    unknown: "Ошибка воспроизведения"
 
 values:
   enabled: "вкл"
