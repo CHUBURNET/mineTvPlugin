@@ -9,6 +9,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.0-beta.7] - 2026-12-21
+
+Compatibility: network protocol v2; requires the MineTV mod **1.0.0-beta.9 or newer**.
+**Update the plugin and the mod together:** the new queue behaviour works only when both have it.
+With an older mod, the menu asks to switch and then jumps to the item, which removes the item that
+was playing.
+
+### Changed
+- Moving items in the queue no longer removes the video that was playing. If an item from below
+  the playing video is moved to its place or above it, the moved item plays; if the playing video
+  is moved down below the items after it, the item that takes its old place plays. The new video
+  starts from the beginning, and the video that was playing stays in the queue at its new place.
+  Moving an item from above the playing video, or moving the playing video up, switches nothing.
+  This applies to the mod's menu and to `/mtv queue move` (no confirmation).
+
 ## [1.0.0-beta.6] - 2026-12-21
 
 Compatibility: network protocol v2; requires the MineTV mod **1.0.0-beta.2 or newer**.
@@ -146,7 +161,8 @@ First public beta. Compatibility: network protocol v1; requires the MineTV mod
 - Paper, Purpur and Folia support for Minecraft 26.2, Java 25.
 - Languages: Russian (default) and English.
 
-[Unreleased]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.6...HEAD
+[Unreleased]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.7...HEAD
+[1.0.0-beta.7]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.6...v1.0.0-beta.7
 [1.0.0-beta.6]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.5...v1.0.0-beta.6
 [1.0.0-beta.5]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.4...v1.0.0-beta.5
 [1.0.0-beta.4]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.3...v1.0.0-beta.4

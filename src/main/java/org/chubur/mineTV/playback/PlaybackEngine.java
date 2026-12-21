@@ -615,12 +615,19 @@ public final class PlaybackEngine {
         return OpResult.OK;
     }
 
-    /** MOVE an item to a new index; an index outside the queue is rejected as invalid. */
+    /**
+     * MOVE an item to a new index; an index outside the queue is rejected as invalid
+     * (PROTOCOL.md §11.5). An item from after the playing one moved to or above its position starts
+     * playing; the playing item moved down hands over to the item that takes its previous index.
+     * Either way the new item starts at 0 and the item that was playing stays in the queue. Any
+     * other move only lets the playing item's index follow it.
+     */
     public OpResult move(Actor a, Screen s, UUID itemId, int newIndex) {
         OpResult denied = require(s, a, Bits.CAN_EDIT_QUEUE);
         if (denied != null) {
             return denied;
         }
+        long now = clock.getAsLong();
         boolean playbackTouched;
         synchronized (s) {
             int idx = s.indexOf(itemId);
@@ -637,11 +644,22 @@ public final class PlaybackEngine {
             q.add(newIndex, q.remove(idx));
             s.bumpQueueRevision();
             UUID current = s.currentItem();
-            int newCur = current == null ? -1 : s.indexOf(current);
-            playbackTouched = newCur != s.queueIndex();
-            if (playbackTouched) {
-                s.queueIndex(newCur);
-                s.bumpRevision();
+            int cur = current == null ? -1 : s.queueIndex();
+            if (cur >= 0 && idx > cur && newIndex <= cur) {
+                // An item from after the playing one moved up past it: the moved item plays.
+                s.setItem(now, newIndex, PlayState.PLAYING);
+                playbackTouched = true;
+            } else if (cur >= 0 && idx == cur && newIndex > cur) {
+                // The playing item moved down: the item now at its previous index plays.
+                s.setItem(now, cur, PlayState.PLAYING);
+                playbackTouched = true;
+            } else {
+                int newCur = current == null ? -1 : s.indexOf(current);
+                playbackTouched = newCur != cur;
+                if (playbackTouched) {
+                    s.queueIndex(newCur);
+                    s.bumpRevision();
+                }
             }
         }
         queueChanged(s, playbackTouched);

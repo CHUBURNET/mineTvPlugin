@@ -47,6 +47,15 @@ permissions, queues and the shared playback timeline, and keeps every viewer in 
 Watched items leave the queue. Moving to the next item (end of video, `next`, `jump`, or a skip
 after an error) removes the current one.
 
+Moving items (`/mtv queue move`, or the arrows in the mod's menu) switches the video in two cases:
+* an item that was below the playing one is moved to its place or above it: the moved item plays;
+* the playing item is moved down below items that came after it: the item that takes its old place
+  plays.
+
+The new item starts from the beginning. The item that was playing is not removed: it stays in the
+queue at its new place. Moving an item that was above the playing one, or moving the playing item
+up, does not switch anything.
+
 Loop (`loop`) has three settings:
 * `none`: the screen stops when the queue runs out.
 * `one`: the item repeats when it finishes (`next` and `jump` still move on).
@@ -274,6 +283,7 @@ The plugin implements `PROTOCOL.md` v2 with no deviations. That includes section
 * `ScreenData.rotation` and `SET_ROTATION`;
 * `SET_MODE` with `positionMs`;
 * watched items leave the queue;
+* a `MOVE` past the playing item switches without removing it (§11.5);
 * SHARED screens are paused after a restart.
 
 v1 clients get the outdated-mod message. Selection problems are explained by the server in the
