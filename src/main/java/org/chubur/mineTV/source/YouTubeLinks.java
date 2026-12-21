@@ -6,45 +6,106 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * YouTube playlist handling for {@code /mtv url} and {@code /mtv queue add}. Playlists are imported
- * through the mod menu, so commands accept single videos only: a link that names a playlist but no
- * video is refused, and a video link that also carries a playlist is reduced to that one video.
+ * YouTube links that stand for more than one video, for {@code /mtv url} and {@code /mtv queue add}.
+ * Commands accept single videos only: a playlist is refused with a pointer to the mod menu (which
+ * imports playlists), any other multi-video page (channel, search, feed, an ad-hoc
+ * {@code watch_videos} list) is refused as such, and a video link that also carries a playlist is
+ * reduced to that one video.
  */
 public final class YouTubeLinks {
 
+    /** What a link stands for. */
+    public enum Kind {
+        /** A single video, or not a YouTube link at all: the normal checks apply. */
+        OTHER,
+        /** A YouTube playlist without a video to play. */
+        PLAYLIST,
+        /** A YouTube page with several videos that is not a playlist (channel, search, feed...). */
+        MULTIPLE_VIDEOS
+    }
+
     /** Query parameters that only make sense with a playlist. */
     private static final List<String> PLAYLIST_PARAMS = List.of("list", "index");
+
+    /** First path segments of YouTube pages that list many videos. */
+    private static final List<String> LISTING_PAGES = List.of("results", "feed", "hashtag", "gaming", "search",
+            "watch_videos");
+
+    /** First path segments of channel pages ({@code /channel/ID}, {@code /c/name}, {@code /user/name}). */
+    private static final List<String> CHANNEL_PREFIXES = List.of("channel", "c", "user");
 
     private YouTubeLinks() {
     }
 
     /**
      * @param url user input
-     * @return whether the link is a YouTube playlist without a video ({@code /playlist?list=…}, or
-     *         {@code /watch?list=…} without {@code v})
+     * @return what the link stands for
      */
-    public static boolean isPlaylistOnly(String url) {
+    public static Kind classify(String url) {
         URI uri = parse(url);
-        if (uri == null || !hasParam(uri, "list")) {
-            return false;
+        if (uri == null) {
+            return Kind.OTHER;
         }
         String host = host(uri);
-        String path = uri.getRawPath() == null ? "" : uri.getRawPath().toLowerCase(Locale.ROOT);
+        List<String> path = segments(uri);
+        boolean list = hasParam(uri, "list");
         if (host.equals("youtu.be")) {
-            return path.replace("/", "").isEmpty();
+            return path.isEmpty() && list ? Kind.PLAYLIST : Kind.OTHER;
         }
         if (!isYouTubeHost(host)) {
-            return false;
+            return Kind.OTHER;
         }
-        if (path.startsWith("/playlist")) {
-            return true;
+        if (path.isEmpty()) {
+            // The home page; "youtube.com/?list=ID" opens the playlist.
+            return list ? Kind.PLAYLIST : Kind.MULTIPLE_VIDEOS;
         }
-        return path.startsWith("/watch") && !hasParam(uri, "v");
+        String first = path.getFirst().toLowerCase(Locale.ROOT);
+        String second = path.size() > 1 ? path.get(1) : "";
+        switch (first) {
+            case "playlist":
+                return list ? Kind.PLAYLIST : Kind.OTHER;
+            case "watch":
+                return !hasParam(uri, "v") && list ? Kind.PLAYLIST : Kind.OTHER;
+            case "embed": {
+                // embed/VIDEO is one video; embed/videoseries?list=, embed?list= and the old
+                // embed?listType=... forms are lists.
+                if (!second.isEmpty() && !second.equalsIgnoreCase("videoseries")) {
+                    return Kind.OTHER;
+                }
+                String listType = param(uri, "listtype");
+                if (listType != null && !listType.equalsIgnoreCase("playlist")) {
+                    return Kind.MULTIPLE_VIDEOS;
+                }
+                return list ? Kind.PLAYLIST : Kind.OTHER;
+            }
+            case "browse":
+                // YouTube Music: browse/VL<playlist id> is a playlist; albums, artists and the
+                // other browse pages are lists of videos.
+                if (second.length() > 2 && second.startsWith("VL")) {
+                    return Kind.PLAYLIST;
+                }
+                return Kind.MULTIPLE_VIDEOS;
+            default:
+                break;
+        }
+        if (LISTING_PAGES.contains(first)) {
+            return Kind.MULTIPLE_VIDEOS;
+        }
+        // Channel pages, except their "live" page, which is the one current stream.
+        if (first.startsWith("@") && first.length() > 1) {
+            return second.equalsIgnoreCase("live") ? Kind.OTHER : Kind.MULTIPLE_VIDEOS;
+        }
+        if (CHANNEL_PREFIXES.contains(first) && !second.isEmpty()) {
+            boolean live = path.size() > 2 && path.get(2).equalsIgnoreCase("live");
+            return live ? Kind.OTHER : Kind.MULTIPLE_VIDEOS;
+        }
+        return Kind.OTHER;
     }
 
     /**
      * Removes the playlist parameters from a YouTube video link, so {@code watch?v=X&list=Y} becomes
-     * {@code watch?v=X}. Other links are returned unchanged.
+     * {@code watch?v=X}. Other links are returned unchanged. Only meant for links of kind
+     * {@link Kind#OTHER}.
      *
      * @param url user input
      * @return the link without {@code list} / {@code index}
@@ -89,6 +150,9 @@ public final class YouTubeLinks {
 
     private static String host(URI uri) {
         String host = uri.getHost().toLowerCase(Locale.ROOT);
+        if (host.endsWith(".")) {
+            host = host.substring(0, host.length() - 1);
+        }
         if (host.startsWith("www.")) {
             return host.substring(4);
         }
@@ -102,23 +166,43 @@ public final class YouTubeLinks {
         return host.equals("youtube.com") || host.equals("music.youtube.com") || host.equals("youtube-nocookie.com");
     }
 
+    /** @return the non-empty path segments, as written */
+    private static List<String> segments(URI uri) {
+        List<String> out = new ArrayList<>();
+        String path = uri.getRawPath();
+        if (path != null) {
+            for (String s : path.split("/")) {
+                if (!s.isEmpty()) {
+                    out.add(s);
+                }
+            }
+        }
+        return out;
+    }
+
     private static String name(String pair) {
         int eq = pair.indexOf('=');
         return (eq < 0 ? pair : pair.substring(0, eq)).toLowerCase(Locale.ROOT);
     }
 
-    /** @return whether the query has the parameter with a non-empty value */
-    private static boolean hasParam(URI uri, String param) {
+    /** @return the value of a query parameter (name compared case-insensitively), or {@code null} */
+    private static String param(URI uri, String param) {
         String query = uri.getRawQuery();
         if (query == null) {
-            return false;
+            return null;
         }
         for (String pair : query.split("&")) {
             int eq = pair.indexOf('=');
-            if (eq > 0 && name(pair).equals(param) && eq < pair.length() - 1) {
-                return true;
+            if (eq > 0 && name(pair).equals(param)) {
+                return pair.substring(eq + 1);
             }
         }
-        return false;
+        return null;
+    }
+
+    /** @return whether the query has the parameter with a non-empty value */
+    private static boolean hasParam(URI uri, String param) {
+        String value = param(uri, param);
+        return value != null && !value.isEmpty();
     }
 }

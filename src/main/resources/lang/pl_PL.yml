@@ -95,6 +95,7 @@ cmd:
   url-set: "<prefix> <green>Kolejka <white><name></white> zastąpiona, odtwarzanie rozpoczęte."
   queue-added: "<prefix> <green>Dodano do kolejki <white><name></white>."
   playlist-via-mod: "<prefix> <red>Playlisty importuje się przez menu moda (Shift+PPM na ekranie)."
+  multiple-videos: "<prefix> <red>Ten link prowadzi do wielu filmów. Komendy wymagają linku do jednego filmu."
   queue-removed: "<prefix> <green>Usunięto pozycję #<index>."
   queue-moved: "<prefix> <green>Przeniesiono pozycję #<from> na miejsce <to>."
   queue-cleared: "<prefix> <green>Kolejka wyczyszczona."

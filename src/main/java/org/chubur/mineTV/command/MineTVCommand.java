@@ -735,10 +735,18 @@ public final class MineTVCommand {
             fail(sender, ReasonKeys.INVALID_URL);
             return;
         }
-        // Playlists are imported through the mod menu; commands take single videos only.
-        if (YouTubeLinks.isPlaylistOnly(clean)) {
-            sender.sendMessage(msg(sender).get("cmd.playlist-via-mod"));
-            return;
+        // Commands take single videos only; playlists are imported through the mod menu.
+        switch (YouTubeLinks.classify(clean)) {
+            case PLAYLIST -> {
+                sender.sendMessage(msg(sender).get("cmd.playlist-via-mod"));
+                return;
+            }
+            case MULTIPLE_VIDEOS -> {
+                sender.sendMessage(msg(sender).get("cmd.multiple-videos"));
+                return;
+            }
+            case OTHER -> {
+            }
         }
         clean = YouTubeLinks.withoutPlaylist(clean);
         OpResult r = core().engine().add(actor, screen, -1, List.of(PlaybackEngine.NewItem.url(clean)), replace);

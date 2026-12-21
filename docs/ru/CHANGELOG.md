@@ -9,8 +9,23 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.5] - 2026-12-21
+
+Совместимость: сетевой протокол v2; нужен мод MineTV **1.0.0-beta.2 или новее**.
+
 ### Added
 - Этот журнал изменений (английская версия — `CHANGELOG.md`).
+- `/mtv url` и `/mtv queue add` отклоняют ссылки YouTube, которые означают несколько видео, но
+  не являются плейлистом: страницы каналов (кроме страницы `/live` канала), результаты поиска,
+  подборки, хэштеги, главную страницу, списки `watch_videos?video_ids=…`, а также альбомы,
+  исполнителей и поиск YouTube Music. Сообщение просит указать ссылку на одно видео (новый
+  языковой ключ `cmd.multiple-videos`).
+
+### Fixed
+- Больше видов ссылок на плейлисты отклоняются с подсказкой импортировать плейлист через меню
+  мода, а не попадают в очередь с ошибкой воспроизведения: `embed/videoseries?list=…` (в том
+  числе на youtube-nocookie.com), `embed?listType=playlist&list=…`, `youtube.com/?list=…` и
+  `browse/VL…` в YouTube Music.
 
 ## [1.0.0-beta.4] - 2026-12-17
 
@@ -111,7 +126,8 @@
 - Paper, Purpur и Folia для Minecraft 26.2, Java 25.
 - Языки: русский (по умолчанию) и английский.
 
-[Unreleased]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.4...HEAD
+[Unreleased]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.5...HEAD
+[1.0.0-beta.5]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.4...v1.0.0-beta.5
 [1.0.0-beta.4]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.3...v1.0.0-beta.4
 [1.0.0-beta.3]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.2...v1.0.0-beta.3
 [1.0.0-beta.2]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.1...v1.0.0-beta.2

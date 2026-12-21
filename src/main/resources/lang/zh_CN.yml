@@ -95,6 +95,7 @@ cmd:
   url-set: "<prefix> <green><white><name></white> 的队列已替换，开始播放。"
   queue-added: "<prefix> <green>已加入 <white><name></white> 的队列。"
   playlist-via-mod: "<prefix> <red>播放列表请通过模组菜单导入（Shift+右键屏幕）。"
+  multiple-videos: "<prefix> <red>该链接指向多个视频。命令需要单个视频的链接。"
   queue-removed: "<prefix> <green>已移除第 #<index> 项。"
   queue-moved: "<prefix> <green>第 #<from> 项已移到位置 <to>。"
   queue-cleared: "<prefix> <green>队列已清空。"

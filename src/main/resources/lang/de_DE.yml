@@ -95,6 +95,7 @@ cmd:
   url-set: "<prefix> <green>Warteschlange von <white><name></white> ersetzt, Wiedergabe gestartet."
   queue-added: "<prefix> <green>Zur Warteschlange von <white><name></white> hinzugefügt."
   playlist-via-mod: "<prefix> <red>Playlists werden über das Mod-Menü importiert (Shift+Rechtsklick auf den Bildschirm)."
+  multiple-videos: "<prefix> <red>Dieser Link führt zu mehreren Videos. Befehle brauchen einen Link zu einem einzelnen Video."
   queue-removed: "<prefix> <green>Eintrag #<index> entfernt."
   queue-moved: "<prefix> <green>Eintrag #<from> an Position <to> verschoben."
   queue-cleared: "<prefix> <green>Warteschlange geleert."

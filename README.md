@@ -86,7 +86,7 @@ commands start at **1**.
 | `/mtv lock` / `unlock` | Lock / unlock | owner / `minetv.admin` |
 | `/mtv trust <player>` / `untrust <player>` | Trusted players of a locked screen | owner / `minetv.admin` |
 | `/mtv url <link>` | Replace the queue and play (REPLACE_ALL) | queue |
-| `/mtv queue add <link>` | Add to the end of the queue. As with `/mtv url`, YouTube playlist links are rejected (import playlists through the mod menu, Shift+right-click the screen); `watch?v=…&list=…` is added as a single video | queue |
+| `/mtv queue add <link>` | Add to the end of the queue. As with `/mtv url`, YouTube links to several videos are rejected: playlists (import them through the mod menu, Shift+right-click the screen), channels, search results and feeds; `watch?v=…&list=…` is added as a single video | queue |
 | `/mtv queue remove <#>` | Remove an item | queue |
 | `/mtv queue move <from> <to>` | Move an item | queue |
 | `/mtv queue clear` | Clear the queue | queue |

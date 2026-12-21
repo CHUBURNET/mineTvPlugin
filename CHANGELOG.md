@@ -9,8 +9,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.0-beta.5] - 2026-12-21
+
+Compatibility: network protocol v2; requires the MineTV mod **1.0.0-beta.2 or newer**.
+
 ### Added
 - This changelog, with a Russian version in `docs/ru/CHANGELOG.md`.
+- `/mtv url` and `/mtv queue add` refuse YouTube links that stand for several videos but are not
+  a playlist: channel pages (except a channel's `/live` page), search results, feeds, hashtags,
+  the home page, `watch_videos?video_ids=…` lists, and YouTube Music albums, artists and
+  searches. The message asks for a link to a single video (new language key
+  `cmd.multiple-videos`).
+
+### Fixed
+- More playlist link forms are refused with the hint to import playlists through the mod menu,
+  instead of being queued and failing to play: `embed/videoseries?list=…` (also on
+  youtube-nocookie.com), `embed?listType=playlist&list=…`, `youtube.com/?list=…` and YouTube
+  Music `browse/VL…`.
 
 ## [1.0.0-beta.4] - 2026-12-17
 
@@ -110,7 +125,8 @@ First public beta. Compatibility: network protocol v1; requires the MineTV mod
 - Paper, Purpur and Folia support for Minecraft 26.2, Java 25.
 - Languages: Russian (default) and English.
 
-[Unreleased]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.4...HEAD
+[Unreleased]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.5...HEAD
+[1.0.0-beta.5]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.4...v1.0.0-beta.5
 [1.0.0-beta.4]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.3...v1.0.0-beta.4
 [1.0.0-beta.3]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.2...v1.0.0-beta.3
 [1.0.0-beta.2]: https://github.com/CHUBURNET/mineTvPlugin/compare/v1.0.0-beta.1...v1.0.0-beta.2

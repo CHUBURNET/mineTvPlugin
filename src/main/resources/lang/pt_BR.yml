@@ -95,6 +95,7 @@ cmd:
   url-set: "<prefix> <green>Fila de <white><name></white> substituída, reprodução iniciada."
   queue-added: "<prefix> <green>Adicionado à fila de <white><name></white>."
   playlist-via-mod: "<prefix> <red>Playlists são importadas pelo menu do mod (Shift+clique direito na tela)."
+  multiple-videos: "<prefix> <red>Este link leva a vários vídeos. Os comandos precisam do link de um único vídeo."
   queue-removed: "<prefix> <green>Item #<index> removido."
   queue-moved: "<prefix> <green>Item #<from> movido para a posição <to>."
   queue-cleared: "<prefix> <green>Fila limpa."

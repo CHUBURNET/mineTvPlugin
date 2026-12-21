@@ -95,6 +95,7 @@ cmd:
   url-set: "<prefix> <green>Чергу <white><name></white> замінено, відтворення почалося."
   queue-added: "<prefix> <green>Додано до черги <white><name></white>."
   playlist-via-mod: "<prefix> <red>Плейлисти імпортуються через меню мода (Shift+ПКМ по екрану)."
+  multiple-videos: "<prefix> <red>Посилання веде на кілька відео. Командам потрібне посилання на одне відео."
   queue-removed: "<prefix> <green>Елемент #<index> видалено."
   queue-moved: "<prefix> <green>Елемент #<from> переміщено на позицію <to>."
   queue-cleared: "<prefix> <green>Чергу очищено."

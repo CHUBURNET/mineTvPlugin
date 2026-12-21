@@ -95,6 +95,7 @@ cmd:
   url-set: "<prefix> <green><white><name></white> のキューを置き換え、再生を開始しました。"
   queue-added: "<prefix> <green><white><name></white> のキューに追加しました。"
   playlist-via-mod: "<prefix> <red>プレイリストは MOD メニューから取り込みます（スクリーンを Shift+右クリック）。"
+  multiple-videos: "<prefix> <red>このリンクは複数の動画を指しています。コマンドには 1 本の動画のリンクが必要です。"
   queue-removed: "<prefix> <green>項目 #<index> を削除しました。"
   queue-moved: "<prefix> <green>項目 #<from> を位置 <to> に移動しました。"
   queue-cleared: "<prefix> <green>キューを空にしました。"

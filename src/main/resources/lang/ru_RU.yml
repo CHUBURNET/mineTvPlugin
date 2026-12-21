@@ -95,6 +95,7 @@ cmd:
   url-set: "<prefix> <green>Очередь экрана <white><name></white> заменена, воспроизведение запущено."
   queue-added: "<prefix> <green>Добавлено в очередь экрана <white><name></white>."
   playlist-via-mod: "<prefix> <red>Плейлисты импортируются через меню мода (Shift+ПКМ по экрану)."
+  multiple-videos: "<prefix> <red>Ссылка ведёт на несколько видео. Командам нужна ссылка на одно видео."
   queue-removed: "<prefix> <green>Элемент №<index> удалён."
   queue-moved: "<prefix> <green>Элемент №<from> перемещён на позицию <to>."
   queue-cleared: "<prefix> <green>Очередь очищена."

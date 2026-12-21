@@ -5,96 +5,96 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.chubur.mineTV.config.Messages;
+import org.chubur.mineTV.config.Translations;
 import org.chubur.mineTV.protocol.type.SourceType;
 import org.chubur.mineTV.source.SourceDetector;
 import org.chubur.mineTV.source.YouTubeLinks;
+import org.chubur.mineTV.source.YouTubeLinks.Kind;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-/** Playlist links in {@code /mtv url} and {@code /mtv queue add}. */
+/**
+ * YouTube links that stand for several videos, in {@code /mtv url} and {@code /mtv queue add}. The
+ * cases live in {@code youtube-links.tsv}, shared byte for byte with the mod's built-in server.
+ */
 class YouTubeLinksTest {
 
-    @ParameterizedTest
-    @ValueSource(strings = {
-        "https://www.youtube.com/playlist?list=PL123",
-        "https://youtube.com/playlist?list=PL123&si=abc",
-        "https://m.youtube.com/playlist?list=PL123",
-        "https://music.youtube.com/playlist?list=OLAK5",
-        "https://www.youtube.com/watch?list=PL123",
-        "https://www.youtube.com/watch?list=PL123&index=3",
-        "https://www.youtube.com/watch?v=&list=PL123",
-        "https://youtu.be/?list=PL123",
-        "  https://www.youtube.com/playlist?list=PL123  ",
-    })
-    void playlistWithoutVideoIsRefused(String url) {
-        assertTrue(YouTubeLinks.isPlaylistOnly(url), url);
+    static List<Arguments> cases() throws Exception {
+        List<Arguments> out = new ArrayList<>();
+        try (InputStream in = YouTubeLinksTest.class.getClassLoader().getResourceAsStream("youtube-links.tsv")) {
+            assertNotNull(in, "youtube-links.tsv");
+            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.isBlank() || line.startsWith("#")) {
+                    continue;
+                }
+                String[] cols = line.split("\t", -1);
+                Kind kind = Kind.valueOf(cols[0]);
+                String cleaned = kind == Kind.OTHER ? cols[2] : null;
+                out.add(Arguments.of(kind, cols[1], cleaned));
+            }
+        }
+        return out;
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {
-        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123",
-        "https://www.youtube.com/watch?list=PL123&v=dQw4w9WgXcQ",
-        "https://youtu.be/dQw4w9WgXcQ?list=PL123",
-        "https://www.youtube.com/playlist",
-        "https://example.com/playlist?list=PL123",
-        "https://example.com/watch?list=PL123",
-        "not a url",
-    })
-    void otherLinksAreNotPlaylists(String url) {
-        assertFalse(YouTubeLinks.isPlaylistOnly(url), url);
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("cases")
+    void sharedCases(Kind expected, String url, String cleaned) {
+        assertEquals(expected, YouTubeLinks.classify(url), url);
+        if (expected == Kind.OTHER) {
+            assertEquals(cleaned, YouTubeLinks.withoutPlaylist(url), url);
+        }
     }
 
     @Test
-    void videoWithPlaylistBecomesOneVideo() {
-        assertEquals("https://www.youtube.com/watch?v=X1",
-                YouTubeLinks.withoutPlaylist("https://www.youtube.com/watch?v=X1&list=PL123"));
-        assertEquals("https://www.youtube.com/watch?v=X1",
-                YouTubeLinks.withoutPlaylist("https://www.youtube.com/watch?list=PL123&v=X1&index=4"));
-        assertEquals("https://www.youtube.com/watch?v=X1&t=42",
-                YouTubeLinks.withoutPlaylist("https://www.youtube.com/watch?v=X1&list=PL123&t=42"));
-        assertEquals("https://youtu.be/X1?t=42",
-                YouTubeLinks.withoutPlaylist("https://youtu.be/X1?list=PL123&t=42"));
-        assertEquals("https://music.youtube.com/watch?v=X1#frag",
-                YouTubeLinks.withoutPlaylist("https://music.youtube.com/watch?v=X1&list=RD1#frag"));
-        // Still detected as a single YouTube video.
+    void everyKindIsCovered() throws Exception {
+        Set<Kind> seen = EnumSet.noneOf(Kind.class);
+        for (Arguments a : cases()) {
+            seen.add((Kind) a.get()[0]);
+        }
+        assertEquals(EnumSet.allOf(Kind.class), seen);
+    }
+
+    @Test
+    void cleanedVideoIsStillAYouTubeVideo() {
         assertEquals(SourceType.YOUTUBE,
                 SourceDetector.detect(YouTubeLinks.withoutPlaylist("https://www.youtube.com/watch?v=X1&list=PL1")));
     }
 
-    @Test
-    void otherLinksAreKeptAsIs() {
-        for (String url : new String[] {
-            "https://www.youtube.com/watch?v=X1",
-            "https://www.youtube.com/watch?v=X1&t=42",
-            "https://example.com/watch?v=X1&list=PL123",
-            "https://cdn.example.com/a.m3u8?list=1",
-        }) {
-            assertEquals(url, YouTubeLinks.withoutPlaylist(url));
-        }
+    static List<String> languages() {
+        return Translations.BUNDLED;
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ru_RU", "en_US"})
-    void refusalMessageExistsInBothLanguages(String language) throws Exception {
+    @MethodSource("languages")
+    void refusalMessagesExistInEveryLanguage(String language) throws Exception {
         YamlConfiguration yaml;
         try (InputStream in = getClass().getResourceAsStream("/lang/" + language + ".yml")) {
             assertNotNull(in);
             yaml = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
         }
-        assertTrue(yaml.isString("cmd.playlist-via-mod"), language);
-        String text = PlainTextComponentSerializer.plainText()
-                .serialize(Messages.of(yaml).get("cmd.playlist-via-mod"));
-        assertTrue(text.contains("Shift"), text);
+        PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
+        String playlist = plain.serialize(Messages.of(yaml).get("cmd.playlist-via-mod"));
+        // The key combination is named, in the language's own key names (Shift, Maj, Mayús...).
+        assertTrue(playlist.contains("+"), playlist);
+        String multiple = plain.serialize(Messages.of(yaml).get("cmd.multiple-videos"));
+        assertFalse(multiple.isBlank() || multiple.contains("cmd.multiple-videos"), multiple);
         if (language.equals("ru_RU")) {
-            assertTrue(text.endsWith("Плейлисты импортируются через меню мода (Shift+ПКМ по экрану)."), text);
+            assertTrue(playlist.endsWith("Плейлисты импортируются через меню мода (Shift+ПКМ по экрану)."), playlist);
         }
     }
 }
